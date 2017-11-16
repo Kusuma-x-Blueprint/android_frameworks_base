@@ -21,7 +21,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.res.R
 import java.util.concurrent.Executor
 import javax.inject.Inject
 
@@ -40,5 +42,7 @@ class DeleteScreenshotReceiver @Inject constructor(
             context.contentResolver.delete(uri, null, null)
         }
 
+        // Display a toast to the user
+        Toast.makeText(context, R.string.delete_screenshot_toast, Toast.LENGTH_SHORT).show()
     }
 }
