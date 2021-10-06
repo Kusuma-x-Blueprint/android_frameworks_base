@@ -19,6 +19,7 @@ package com.android.systemui.qs.tiles.impl.internet.domain.interactor
 import android.content.Intent
 import android.provider.Settings
 import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.qs.tiles.base.domain.actions.QSTileIntentUserInputHandler
 import com.android.systemui.qs.tiles.base.domain.interactor.QSTileUserActionInteractor
 import com.android.systemui.qs.tiles.base.domain.model.QSTileInput
@@ -26,6 +27,7 @@ import com.android.systemui.qs.tiles.base.shared.model.QSTileUserAction
 import com.android.systemui.qs.tiles.dialog.InternetDialogManager
 import com.android.systemui.qs.tiles.impl.internet.domain.model.InternetTileModel
 import com.android.systemui.statusbar.connectivity.AccessPointController
+import com.android.systemui.statusbar.policy.KeyguardStateController
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.withContext
@@ -38,19 +40,32 @@ constructor(
     private val internetDialogManager: InternetDialogManager,
     private val accessPointController: AccessPointController,
     private val qsTileIntentUserActionHandler: QSTileIntentUserInputHandler,
+    private val activityStarter: ActivityStarter,
+    private val keyguardController: KeyguardStateController,
 ) : QSTileUserActionInteractor<InternetTileModel> {
 
     override suspend fun handleInput(input: QSTileInput<InternetTileModel>): Unit =
         with(input) {
             when (action) {
                 is QSTileUserAction.Click -> {
-                    withContext(mainContext) {
-                        internetDialogManager.create(
-                            aboveStatusBar = true,
-                            accessPointController.canConfigMobileData(),
-                            accessPointController.canConfigWifi(),
-                            action.expandable,
-                        )
+                    if (keyguardController.isMethodSecure && keyguardController.isShowing) {
+                        activityStarter.postQSRunnableDismissingKeyguard {
+                            internetDialogManager.create(
+                                aboveStatusBar = true,
+                                accessPointController.canConfigMobileData(),
+                                accessPointController.canConfigWifi(),
+                                action.expandable,
+                            )
+                        }
+                    } else {
+                        withContext(mainContext) {
+                            internetDialogManager.create(
+                                aboveStatusBar = true,
+                                accessPointController.canConfigMobileData(),
+                                accessPointController.canConfigWifi(),
+                                action.expandable,
+                            )
+                        }
                     }
                 }
                 is QSTileUserAction.LongClick -> {

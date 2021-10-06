@@ -18,11 +18,13 @@ package com.android.systemui.qs.tiles.impl.rotation.domain.interactor
 
 import android.content.Intent
 import android.provider.Settings
+import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.qs.tiles.base.domain.actions.QSTileIntentUserInputHandler
 import com.android.systemui.qs.tiles.base.domain.interactor.QSTileUserActionInteractor
 import com.android.systemui.qs.tiles.base.domain.model.QSTileInput
 import com.android.systemui.qs.tiles.base.shared.model.QSTileUserAction
 import com.android.systemui.qs.tiles.impl.rotation.domain.model.RotationLockTileModel
+import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.android.systemui.statusbar.policy.RotationLockController
 import javax.inject.Inject
 
@@ -32,13 +34,22 @@ class RotationLockTileUserActionInteractor
 constructor(
     private val controller: RotationLockController,
     private val qsTileIntentUserActionHandler: QSTileIntentUserInputHandler,
+    private val activityStarter: ActivityStarter,
+    private val keyguardController: KeyguardStateController,
 ) : QSTileUserActionInteractor<RotationLockTileModel> {
 
     override suspend fun handleInput(input: QSTileInput<RotationLockTileModel>) {
         with(input) {
             when (action) {
                 is QSTileUserAction.Click -> {
-                    controller.setRotationLocked(!data.isRotationLocked, CALLER)
+                    val wasLocked = data.isRotationLocked
+                    if (keyguardController.isMethodSecure && keyguardController.isShowing) {
+                        activityStarter.postQSRunnableDismissingKeyguard {
+                            controller.setRotationLocked(!wasLocked, CALLER)
+                        }
+                    } else {
+                        controller.setRotationLocked(!wasLocked, CALLER)
+                    }
                 }
                 is QSTileUserAction.LongClick -> {
                     qsTileIntentUserActionHandler.handle(

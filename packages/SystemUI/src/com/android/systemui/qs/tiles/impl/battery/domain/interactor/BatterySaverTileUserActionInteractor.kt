@@ -18,12 +18,14 @@ package com.android.systemui.qs.tiles.impl.battery.domain.interactor
 
 import android.content.Intent
 import android.provider.Settings
+import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.qs.tiles.base.domain.actions.QSTileIntentUserInputHandler
 import com.android.systemui.qs.tiles.base.domain.interactor.QSTileUserActionInteractor
 import com.android.systemui.qs.tiles.base.domain.model.QSTileInput
 import com.android.systemui.qs.tiles.base.shared.model.QSTileUserAction
 import com.android.systemui.qs.tiles.impl.battery.domain.model.BatterySaverTileModel
 import com.android.systemui.statusbar.policy.BatteryController
+import com.android.systemui.statusbar.policy.KeyguardStateController
 import javax.inject.Inject
 
 /** Handles airplane mode tile clicks and long clicks. */
@@ -32,14 +34,23 @@ class BatterySaverTileUserActionInteractor
 constructor(
     private val qsTileIntentUserActionHandler: QSTileIntentUserInputHandler,
     private val batteryController: BatteryController,
+    private val activityStarter: ActivityStarter,
+    private val keyguardController: KeyguardStateController,
 ) : QSTileUserActionInteractor<BatterySaverTileModel> {
 
-    override suspend fun handleInput(input: QSTileInput<BatterySaverTileModel>) =
+    override suspend fun handleInput(input: QSTileInput<BatterySaverTileModel>): Unit =
         with(input) {
             when (action) {
                 is QSTileUserAction.Click -> {
                     if (!data.isPluggedIn) {
-                        batteryController.setPowerSaveMode(!data.isPowerSaving, action.expandable)
+                        val wasPowerSaving = data.isPowerSaving
+                        if (keyguardController.isMethodSecure && keyguardController.isShowing) {
+                            activityStarter.postQSRunnableDismissingKeyguard {
+                                batteryController.setPowerSaveMode(!wasPowerSaving, action.expandable)
+                            }
+                        } else {
+                            batteryController.setPowerSaveMode(!wasPowerSaving, action.expandable)
+                        }
                     }
                 }
                 is QSTileUserAction.LongClick -> {

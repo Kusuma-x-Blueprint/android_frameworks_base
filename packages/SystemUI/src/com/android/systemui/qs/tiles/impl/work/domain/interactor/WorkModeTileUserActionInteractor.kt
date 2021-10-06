@@ -18,12 +18,14 @@ package com.android.systemui.qs.tiles.impl.work.domain.interactor
 
 import android.content.Intent
 import android.provider.Settings
+import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.qs.tiles.base.domain.actions.QSTileIntentUserInputHandler
 import com.android.systemui.qs.tiles.base.domain.interactor.QSTileUserActionInteractor
 import com.android.systemui.qs.tiles.base.domain.model.QSTileInput
 import com.android.systemui.qs.tiles.base.shared.model.QSTileUserAction
 import com.android.systemui.qs.tiles.impl.work.domain.model.WorkModeTileModel
 import com.android.systemui.statusbar.phone.ManagedProfileController
+import com.android.systemui.statusbar.policy.KeyguardStateController
 import javax.inject.Inject
 
 /** Handles airplane mode tile clicks and long clicks. */
@@ -32,13 +34,22 @@ class WorkModeTileUserActionInteractor
 constructor(
     private val profileController: ManagedProfileController,
     private val qsTileIntentUserActionHandler: QSTileIntentUserInputHandler,
+    private val activityStarter: ActivityStarter,
+    private val keyguardController: KeyguardStateController,
 ) : QSTileUserActionInteractor<WorkModeTileModel> {
     override suspend fun handleInput(input: QSTileInput<WorkModeTileModel>) =
         with(input) {
             when (action) {
                 is QSTileUserAction.Click -> {
                     if (data is WorkModeTileModel.HasActiveProfile) {
-                        profileController.setWorkModeEnabled(!data.isEnabled)
+                        val wasEnabled = data.isEnabled
+                        if (keyguardController.isMethodSecure && keyguardController.isShowing) {
+                            activityStarter.postQSRunnableDismissingKeyguard {
+                                profileController.setWorkModeEnabled(!wasEnabled)
+                            }
+                        } else {
+                            profileController.setWorkModeEnabled(!wasEnabled)
+                        }
                     }
                 }
                 is QSTileUserAction.LongClick -> {
