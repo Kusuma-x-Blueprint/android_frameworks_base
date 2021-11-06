@@ -17,6 +17,7 @@ package com.android.systemui.qs.tiles
 
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import com.android.systemui.animation.Expandable
 import com.android.systemui.plugins.qs.QSTile
 import com.android.systemui.qs.QSHost
@@ -42,8 +43,19 @@ internal abstract class SecureQSTile<TState : QSTile.State> protected constructo
 
     protected abstract fun handleClick(expandable: Expandable?, keyguardShowing: Boolean)
 
+    private fun shouldRequireUnlock(): Boolean {
+        val enable =
+            Settings.System.getIntForUser(
+                mContext.contentResolver,
+                Settings.System.USE_TILES_ON_SECURE_KEYGUARD,
+                1,
+                mHost.userId,
+            ) == 0
+        return mKeyguard.isMethodSecure && mKeyguard.isShowing && enable
+    }
+
     override fun handleClick(expandable: Expandable?) {
-        handleClick(expandable, mKeyguard.isMethodSecure && mKeyguard.isShowing)
+        handleClick(expandable, shouldRequireUnlock())
     }
 
     protected open fun handleSecondaryClick(expandable: Expandable?, keyguardShowing: Boolean) {
@@ -52,7 +64,7 @@ internal abstract class SecureQSTile<TState : QSTile.State> protected constructo
     }
 
     override fun handleSecondaryClick(expandable: Expandable?) {
-        handleSecondaryClick(expandable, mKeyguard.isMethodSecure && mKeyguard.isShowing)
+        handleSecondaryClick(expandable, shouldRequireUnlock())
     }
 
     protected fun checkKeyguard(expandable: Expandable?, keyguardShowing: Boolean): Boolean {

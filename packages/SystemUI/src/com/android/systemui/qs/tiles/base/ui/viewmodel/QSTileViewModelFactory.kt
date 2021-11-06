@@ -36,6 +36,7 @@ import com.android.systemui.qs.tiles.impl.custom.shared.model.QSTileConfigModule
 import com.android.systemui.qs.tiles.impl.custom.ui.model.CustomTileComponent
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.android.systemui.user.data.repository.UserRepository
+import com.android.systemui.util.settings.SystemSettings
 import com.android.systemui.util.time.SystemClock
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -68,6 +69,7 @@ sealed interface QSTileViewModelFactory<T> {
         private val customTileComponentBuilder: CustomTileComponent.Builder,
         private val activityStarter: ActivityStarter,
         private val keyguardStateController: KeyguardStateController,
+        private val systemSettings: SystemSettings,
     ) : QSTileViewModelFactory<CustomTileDataModel> {
 
         /**
@@ -94,6 +96,7 @@ sealed interface QSTileViewModelFactory<T> {
                 component.coroutineScope(),
                 activityStarter,
                 keyguardStateController,
+                systemSettings,
                 /* tileDetailsViewModel= */ null,
             )
         }
@@ -118,6 +121,7 @@ sealed interface QSTileViewModelFactory<T> {
         private val coroutineScopeFactory: QSTileCoroutineScopeFactory,
         private val activityStarter: ActivityStarter,
         private val keyguardStateController: KeyguardStateController,
+        private val systemSettings: SystemSettings,
     ) : QSTileViewModelFactory<T> {
 
         /**
@@ -152,6 +156,7 @@ sealed interface QSTileViewModelFactory<T> {
                 coroutineScopeFactory.create(),
                 activityStarter,
                 keyguardStateController,
+                systemSettings,
                 tileDetailsViewModel,
             )
     }

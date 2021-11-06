@@ -18,6 +18,7 @@ package com.android.systemui.qs.tiles.base.ui.viewmodel
 
 import android.annotation.SuppressLint
 import android.os.UserHandle
+import android.provider.Settings
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.Dumpable
 import com.android.systemui.plugins.ActivityStarter
@@ -38,6 +39,7 @@ import com.android.systemui.qs.tiles.base.ui.model.QSTileDataToStateMapper
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.android.systemui.user.data.repository.UserRepository
 import com.android.systemui.util.kotlin.throttle
+import com.android.systemui.util.settings.SystemSettings
 import com.android.systemui.util.time.SystemClock
 import java.io.PrintWriter
 import kotlinx.coroutines.CoroutineDispatcher
@@ -88,6 +90,7 @@ class QSTileViewModelImpl<DATA_TYPE>(
     private val tileScope: CoroutineScope,
     private val activityStarter: ActivityStarter,
     private val keyguardStateController: KeyguardStateController,
+    private val systemSettings: SystemSettings,
     override val tileDetailsViewModel: TileDetailsViewModel? = null,
 ) : QSTileViewModel, Dumpable {
 
@@ -208,8 +211,15 @@ class QSTileViewModelImpl<DATA_TYPE>(
             }
             .onEach {
                 val action = it.input.action
-                if (
+                val requireUnlockSetting =
                     config.requireUnlock &&
+                        systemSettings.getIntForUser(
+                            Settings.System.USE_TILES_ON_SECURE_KEYGUARD,
+                            1,
+                            user.identifier,
+                        ) == 0
+                if (
+                    requireUnlockSetting &&
                         (action is QSTileUserAction.Click ||
                             action is QSTileUserAction.ToggleClick) &&
                         keyguardStateController.isMethodSecure &&
