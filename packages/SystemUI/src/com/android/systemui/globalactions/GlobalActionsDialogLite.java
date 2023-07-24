@@ -983,8 +983,17 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         return rebootAction(safeMode, null);
     }
 
+    private boolean requireUnlockOnSecureKeyguard() {
+        return Settings.System.getIntForUser(
+                mContext.getContentResolver(),
+                Settings.System.USE_POWER_MENU_ON_SECURE_KEYGUARD,
+                1,
+                getCurrentUser().id) == 0;
+    }
+
     private boolean rebootAction(boolean safeMode, String reason) {
-        if (mKeyguardStateController.isMethodSecure() && mKeyguardStateController.isShowing()) {
+        if (mKeyguardStateController.isMethodSecure() && mKeyguardStateController.isShowing()
+                && requireUnlockOnSecureKeyguard()) {
             mActivityStarter.postQSRunnableDismissingKeyguard(() -> {
                 mWindowManagerFuncs.reboot(safeMode, reason);
             });
@@ -1076,7 +1085,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             }
             mUiEventLogger.log(GlobalActionsEvent.GA_SHUTDOWN_PRESS);
             // shutdown by making sure radio and power are handled accordingly.
-            if (mKeyguardStateController.isMethodSecure() && mKeyguardStateController.isShowing()) {
+            if (mKeyguardStateController.isMethodSecure() && mKeyguardStateController.isShowing()
+                    && requireUnlockOnSecureKeyguard()) {
                   mActivityStarter.postQSRunnableDismissingKeyguard(() -> {
                     mWindowManagerFuncs.shutdown();
                 });
