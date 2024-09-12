@@ -33,6 +33,7 @@ import android.media.session.PlaybackState;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Trace;
+import android.os.UserManager;
 import android.provider.Settings;
 import android.service.notification.ZenModeConfig;
 import android.text.TextUtils;
@@ -51,6 +52,7 @@ import com.android.keyguard.KeyguardUpdateMonitor;
 import com.android.keyguard.KeyguardUpdateMonitorCallback;
 import com.android.systemui.application.ContentProviderContextAvailableCallback;
 import com.android.systemui.application.ContentProviderContextInitializer;
+import com.android.systemui.broadcast.BroadcastDispatcher;
 import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.media.NotificationMediaManager;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
@@ -66,11 +68,14 @@ import com.android.systemui.util.wakelock.WakeLock;
 import com.android.systemui.util.wakelock.WakeLockLogger;
 
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 import java.util.concurrent.TimeUnit;
 
 import javax.inject.Inject;
+
+import kotlin.Unit;
 
 /**
  * Simple Slice provider that shows the current date.
@@ -157,6 +162,20 @@ public class KeyguardSliceProvider extends SliceProvider implements
     @Inject
     @Background
     Handler mBgHandler;
+    @Inject
+    BroadcastDispatcher mBroadcastDispatcher;
+
+    private SmartspaceWidgetReader mSmartspaceReader;
+    private List<RowBuilder> mSmartspaceRows;
+    private boolean mUserUnlockedReceiverRegistered;
+
+    private final BroadcastReceiver mUserUnlockedReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            unregisterUserUnlockedReceiver();
+            initSmartspace();
+        }
+    };
 
     /**
      * Receiver responsible for time ticking and updating the date format.
@@ -223,8 +242,9 @@ public class KeyguardSliceProvider extends SliceProvider implements
                 if (needsMediaLocked()) {
                     addMediaLocked(builder);
                 } else {
-                    builder.addRow(new RowBuilder(mDateUri).setTitle(mLastText));
+                    addDateLocked(builder);
                 }
+                addSmartspaceRowsLocked(builder);
                 addNextAlarmLocked(builder);
                 addZenModeLocked(builder);
                 addPrimaryActionLocked(builder);
@@ -248,6 +268,44 @@ public class KeyguardSliceProvider extends SliceProvider implements
                 || keepWhenShade);
     }
 
+    private void initSmartspace() {
+        if (mSmartspaceReader != null || getContext() == null) {
+            return;
+        }
+        mSmartspaceReader = new SmartspaceWidgetReader(getContext(), rows -> {
+            synchronized (this) {
+                mSmartspaceRows = rows;
+            }
+            notifyChange();
+            return Unit.INSTANCE;
+        });
+    }
+
+    private void unregisterUserUnlockedReceiver() {
+        if (mUserUnlockedReceiverRegistered) {
+            mUserUnlockedReceiverRegistered = false;
+            mBroadcastDispatcher.unregisterReceiver(mUserUnlockedReceiver);
+        }
+    }
+
+    private void addSmartspaceRowsLocked(ListBuilder builder) {
+        if (mSmartspaceRows == null) {
+            return;
+        }
+        final boolean needsMedia = needsMediaLocked();
+        final Uri weatherUri = SmartspaceWidgetReader.Companion.getSMARTSPACE_WEATHER_URI();
+        for (RowBuilder row : mSmartspaceRows) {
+            if (weatherUri.equals(row.getUri()) && needsMedia) {
+                continue;
+            }
+            builder.addRow(row);
+        }
+    }
+
+    protected void addDateLocked(ListBuilder builder) {
+        builder.addRow(new RowBuilder(mDateUri).setTitle(mLastText));
+    }
+
     protected void addMediaLocked(ListBuilder listBuilder) {
         if (TextUtils.isEmpty(mMediaTitle)) {
             return;
@@ -264,6 +322,7 @@ public class KeyguardSliceProvider extends SliceProvider implements
             if (mediaIconCompat != null) {
                 albumBuilder.addEndItem(mediaIconCompat, ListBuilder.ICON_IMAGE);
             }
+            albumBuilder.setEndOfSection(true);
 
             listBuilder.addRow(albumBuilder);
         }
@@ -289,7 +348,8 @@ public class KeyguardSliceProvider extends SliceProvider implements
                 R.drawable.ic_access_alarms_big);
         RowBuilder alarmRowBuilder = new RowBuilder(mAlarmUri)
                 .setTitle(mNextAlarm)
-                .addEndItem(alarmIcon, ListBuilder.ICON_IMAGE);
+                .addEndItem(alarmIcon, ListBuilder.ICON_IMAGE)
+                .setEndOfSection(true);
         builder.addRow(alarmRowBuilder);
     }
 
@@ -306,7 +366,8 @@ public class KeyguardSliceProvider extends SliceProvider implements
                         .getString(R.string.accessibility_quick_settings_dnd))
                 .addEndItem(
                     IconCompat.createWithResource(getContext(), R.drawable.stat_sys_dnd),
-                    ListBuilder.ICON_IMAGE);
+                    ListBuilder.ICON_IMAGE)
+                .setEndOfSection(true);
         builder.addRow(dndBuilder);
     }
 
@@ -344,12 +405,28 @@ public class KeyguardSliceProvider extends SliceProvider implements
             registerClockUpdate();
             updateClockLocked();
         }
+        // Start smartspace only for the admin user since keyguard is created from admin user.
+        UserManager userManager = getContext().getSystemService(UserManager.class);
+        if (userManager != null && userManager.isAdminUser()) {
+            if (userManager.isUserUnlocked()) {
+                initSmartspace();
+            } else {
+                IntentFilter filter = new IntentFilter(Intent.ACTION_USER_UNLOCKED);
+                mBroadcastDispatcher.registerReceiver(mUserUnlockedReceiver, filter);
+                mUserUnlockedReceiverRegistered = true;
+            }
+        }
         return true;
     }
 
     @VisibleForTesting
     protected void onDestroy() {
         synchronized (KeyguardSliceProvider.sInstanceLock) {
+            unregisterUserUnlockedReceiver();
+            if (mSmartspaceReader != null) {
+                mSmartspaceReader.destroy();
+                mSmartspaceReader = null;
+            }
             mNextAlarmController.removeCallback(this);
             mZenModeController.removeCallback(this);
             mMediaWakeLock.setAcquired(false);
