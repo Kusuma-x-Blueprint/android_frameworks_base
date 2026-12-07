@@ -304,6 +304,7 @@ interface PolicyModule {
                 instanceId = uiEventLogger.getNewInstanceId(),
                 autoRemoveOnUnavailable = false,
                 category = TileCategory.PRIVACY,
+                requireUnlock = true,
             )
 
         /** Inject work mode into tileViewModelMap in QSModule */

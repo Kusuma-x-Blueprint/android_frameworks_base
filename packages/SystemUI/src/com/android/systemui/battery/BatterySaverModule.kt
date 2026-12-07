@@ -53,6 +53,7 @@ interface BatterySaverModule {
                     ),
                 instanceId = uiEventLogger.getNewInstanceId(),
                 category = TileCategory.UTILITIES,
+                requireUnlock = true,
             )
 
         /** Inject BatterySaverTile into tileViewModelMap in QSModule */

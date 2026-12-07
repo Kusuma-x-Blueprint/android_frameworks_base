@@ -178,7 +178,10 @@ public class BluetoothTile extends SecureQSTile<BooleanState> {
     }
 
     @Override
-    protected void handleSecondaryClick(@Nullable Expandable expandable) {
+    protected void handleSecondaryClick(@Nullable Expandable expandable, boolean keyguardShowing) {
+        if (checkKeyguardSecondary(expandable, keyguardShowing)) {
+            return;
+        }
         handleClickWithSatelliteCheck(() -> {
             if (!mController.canConfigBluetooth()) {
                 mActivityStarter.postStartActivityDismissingKeyguard(

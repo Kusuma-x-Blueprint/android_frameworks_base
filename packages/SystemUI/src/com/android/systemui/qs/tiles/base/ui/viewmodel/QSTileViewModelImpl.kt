@@ -20,6 +20,7 @@ import android.annotation.SuppressLint
 import android.os.UserHandle
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.Dumpable
+import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.plugins.qs.TileDetailsViewModel
 import com.android.systemui.qs.tiles.base.domain.interactor.DisabledByPolicyInteractor
@@ -34,6 +35,7 @@ import com.android.systemui.qs.tiles.base.shared.model.QSTileState
 import com.android.systemui.qs.tiles.base.shared.model.QSTileUserAction
 import com.android.systemui.qs.tiles.base.ui.analytics.QSTileAnalytics
 import com.android.systemui.qs.tiles.base.ui.model.QSTileDataToStateMapper
+import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.android.systemui.user.data.repository.UserRepository
 import com.android.systemui.util.kotlin.throttle
 import com.android.systemui.util.time.SystemClock
@@ -61,6 +63,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.launch
 
 /**
  * Provides a hassle-free way to implement new tiles according to current System UI architecture
@@ -83,6 +86,8 @@ class QSTileViewModelImpl<DATA_TYPE>(
     private val backgroundDispatcher: CoroutineDispatcher,
     uiBackgroundDispatcher: CoroutineDispatcher,
     private val tileScope: CoroutineScope,
+    private val activityStarter: ActivityStarter,
+    private val keyguardStateController: KeyguardStateController,
     override val tileDetailsViewModel: TileDetailsViewModel? = null,
 ) : QSTileViewModel, Dumpable {
 
@@ -201,7 +206,24 @@ class QSTileViewModelImpl<DATA_TYPE>(
 
                 DataUpdateTrigger.UserInput(QSTileInput(user, action, data))
             }
-            .onEach { userActionInteractor().handleInput(it.input) }
+            .onEach {
+                val action = it.input.action
+                if (
+                    config.requireUnlock &&
+                        (action is QSTileUserAction.Click ||
+                            action is QSTileUserAction.ToggleClick) &&
+                        keyguardStateController.isMethodSecure &&
+                        keyguardStateController.isShowing
+                ) {
+                    activityStarter.postQSRunnableDismissingKeyguard {
+                        tileScope.launch(backgroundDispatcher) {
+                            userActionInteractor().handleInput(it.input)
+                        }
+                    }
+                } else {
+                    userActionInteractor().handleInput(it.input)
+                }
+            }
             .flowOn(backgroundDispatcher)
 
     /**

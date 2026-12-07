@@ -20,7 +20,6 @@ import android.content.Intent
 import android.provider.Settings
 import com.android.systemui.animation.Expandable
 import com.android.systemui.dagger.qualifiers.Main
-import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.qs.tiles.base.domain.actions.QSTileIntentUserInputHandler
 import com.android.systemui.qs.tiles.base.domain.interactor.QSTileUserActionInteractor
 import com.android.systemui.qs.tiles.base.domain.model.QSTileInput
@@ -30,7 +29,6 @@ import com.android.systemui.qs.tiles.impl.wifi.domain.model.WifiTileModel
 import com.android.systemui.statusbar.connectivity.AccessPointController
 import com.android.systemui.statusbar.pipeline.shared.ui.model.WifiToggleState
 import com.android.systemui.statusbar.pipeline.wifi.data.repository.WifiRepository
-import com.android.systemui.statusbar.policy.KeyguardStateController
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.withContext
@@ -44,8 +42,6 @@ constructor(
     private val accessPointController: AccessPointController,
     private val wifiRepository: WifiRepository,
     private val qsTileIntentUserActionHandler: QSTileIntentUserInputHandler,
-    private val activityStarter: ActivityStarter,
-    private val keyguardController: KeyguardStateController,
 ) : QSTileUserActionInteractor<WifiTileModel> {
     val longClickIntent = Intent(Settings.ACTION_WIFI_SETTINGS)
 
@@ -65,24 +61,13 @@ constructor(
         }
 
     suspend fun handleClick(expandable: Expandable?) {
-        if (keyguardController.isMethodSecure && keyguardController.isShowing) {
-            activityStarter.postQSRunnableDismissingKeyguard {
-                internetDialogManager.create(
-                    aboveStatusBar = true,
-                    false, /* canConfigMobileData */
-                    accessPointController.canConfigWifi(),
-                    expandable,
-                )
-            }
-        } else {
-            withContext(mainContext) {
-                internetDialogManager.create(
-                    aboveStatusBar = true,
-                    false, /* canConfigMobileData */
-                    accessPointController.canConfigWifi(),
-                    expandable,
-                )
-            }
+        withContext(mainContext) {
+            internetDialogManager.create(
+                aboveStatusBar = true,
+                false, /* canConfigMobileData */
+                accessPointController.canConfigWifi(),
+                expandable,
+            )
         }
     }
 
@@ -93,16 +78,6 @@ constructor(
     }
 
     fun handleSecondaryClick(expandable: Expandable?) {
-        if (keyguardController.isMethodSecure && keyguardController.isShowing) {
-            activityStarter.postQSRunnableDismissingKeyguard {
-                toggleWifi()
-            }
-        } else {
-            toggleWifi()
-        }
-    }
-
-    private fun toggleWifi() {
         if (!wifiRepository.isWifiEnabled.value) {
             wifiRepository.enableWifi()
         } else {

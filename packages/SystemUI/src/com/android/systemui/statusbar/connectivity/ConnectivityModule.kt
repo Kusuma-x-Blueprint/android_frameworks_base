@@ -178,6 +178,7 @@ interface ConnectivityModule {
                 instanceId = uiEventLogger.getNewInstanceId(),
                 policy = QSTilePolicy.Restricted(listOf(UserManager.DISALLOW_AIRPLANE_MODE)),
                 category = TileCategory.CONNECTIVITY,
+                requireUnlock = true,
             )
 
         /** Inject AirplaneModeTile into tileViewModelMap in QSModule */
@@ -210,6 +211,7 @@ interface ConnectivityModule {
                     ),
                 instanceId = uiEventLogger.getNewInstanceId(),
                 category = TileCategory.CONNECTIVITY,
+                requireUnlock = true,
             )
 
         /** Inject DataSaverTile into tileViewModelMap in QSModule */
@@ -247,6 +249,7 @@ interface ConnectivityModule {
                     ),
                 instanceId = uiEventLogger.getNewInstanceId(),
                 category = TileCategory.CONNECTIVITY,
+                requireUnlock = true,
             )
 
         /** Inject InternetTile into tileViewModelMap in QSModule */
@@ -281,6 +284,7 @@ interface ConnectivityModule {
                     ),
                 instanceId = uiEventLogger.getNewInstanceId(),
                 category = TileCategory.CONNECTIVITY,
+                requireUnlock = true,
             )
 
         @Provides
@@ -312,6 +316,7 @@ interface ConnectivityModule {
                     ),
                 instanceId = uiEventLogger.getNewInstanceId(),
                 category = TileCategory.CONNECTIVITY,
+                requireUnlock = true,
             )
 
         @Provides
@@ -343,6 +348,7 @@ interface ConnectivityModule {
                     ),
                 instanceId = uiEventLogger.getNewInstanceId(),
                 category = TileCategory.CONNECTIVITY,
+                requireUnlock = true,
             )
 
         @Provides
@@ -373,6 +379,7 @@ interface ConnectivityModule {
                     ),
                 instanceId = uiEventLogger.getNewInstanceId(),
                 category = TileCategory.CONNECTIVITY,
+                requireUnlock = true,
             )
 
         @Provides
@@ -388,6 +395,7 @@ interface ConnectivityModule {
                     ),
                 instanceId = uiEventLogger.getNewInstanceId(),
                 category = TileCategory.CONNECTIVITY,
+                requireUnlock = true,
             )
     }
 }

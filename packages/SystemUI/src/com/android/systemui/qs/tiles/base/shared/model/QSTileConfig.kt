@@ -33,6 +33,7 @@ constructor(
     val metricsSpec: String = tileSpec.spec,
     val policy: QSTilePolicy = QSTilePolicy.NoRestrictions,
     val autoRemoveOnUnavailable: Boolean = true,
+    val requireUnlock: Boolean = false,
 )
 
 /**

@@ -19,15 +19,11 @@ package com.android.systemui.qs.tiles.impl.saver.domain.interactor
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
-import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.animation.DialogCuj
 import com.android.systemui.animation.DialogTransitionAnimator
-import com.android.systemui.animation.Expandable
-import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
-import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.qs.tiles.base.domain.actions.QSTileIntentUserInputHandler
 import com.android.systemui.qs.tiles.base.domain.interactor.QSTileUserActionInteractor
 import com.android.systemui.qs.tiles.base.domain.model.QSTileInput
@@ -39,10 +35,8 @@ import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shade.domain.interactor.ShadeDialogContextInteractor
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.policy.DataSaverController
-import com.android.systemui.statusbar.policy.KeyguardStateController
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.withContext
 
 /** Handles data saver tile clicks. */
@@ -51,15 +45,12 @@ class DataSaverTileUserActionInteractor
 constructor(
     @ShadeDisplayAware private val context: Context,
     private val contextInteractor: ShadeDialogContextInteractor,
-    @Application private val applicationScope: CoroutineScope,
     @Main private val coroutineContext: CoroutineContext,
     @Background private val backgroundContext: CoroutineContext,
     private val dataSaverController: DataSaverController,
     private val qsTileIntentUserActionHandler: QSTileIntentUserInputHandler,
     private val dialogTransitionAnimator: DialogTransitionAnimator,
     private val systemUIDialogFactory: SystemUIDialog.Factory,
-    private val activityStarter: ActivityStarter,
-    private val keyguardController: KeyguardStateController,
     userFileManager: UserFileManager,
 ) : QSTileUserActionInteractor<DataSaverTileModel> {
     companion object {
@@ -76,14 +67,37 @@ constructor(
             when (action) {
                 is QSTileUserAction.Click -> {
                     val wasEnabled: Boolean = data.isEnabled
-                    if (keyguardController.isMethodSecure && keyguardController.isShowing) {
-                        activityStarter.postQSRunnableDismissingKeyguard {
-                            applicationScope.launch {
-                                toggleOrConfirmDataSaver(wasEnabled, action.expandable)
-                            }
+                    if (wasEnabled || sharedPreferences.getBoolean(DIALOG_SHOWN, false)) {
+                        withContext(backgroundContext) {
+                            dataSaverController.setDataSaverEnabled(!wasEnabled)
                         }
-                    } else {
-                        toggleOrConfirmDataSaver(wasEnabled, action.expandable)
+                        return@with
+                    }
+                    // Show a dialog to confirm first. Dialogs shown by the DialogTransitionAnimator
+                    // must be created and shown on the main thread, so we post it to the UI
+                    // handler
+                    withContext(coroutineContext) {
+                        val dialogDelegate =
+                            DataSaverDialogDelegate(
+                                systemUIDialogFactory,
+                                contextInteractor,
+                                backgroundContext,
+                                dataSaverController,
+                                sharedPreferences,
+                            )
+                        val dialog =
+                            systemUIDialogFactory.create(dialogDelegate, contextInteractor.context)
+
+                        action.expandable
+                            ?.dialogTransitionController(
+                                DialogCuj(
+                                    InteractionJankMonitor.CUJ_SHADE_DIALOG_OPEN,
+                                    INTERACTION_JANK_TAG,
+                                )
+                            )
+                            ?.let { controller ->
+                                dialogTransitionAnimator.show(dialog, controller)
+                            } ?: dialog.show()
                     }
                 }
                 is QSTileUserAction.LongClick -> {
@@ -95,39 +109,4 @@ constructor(
                 is QSTileUserAction.ToggleClick -> {}
             }
         }
-
-    private suspend fun toggleOrConfirmDataSaver(wasEnabled: Boolean, expandable: Expandable?) {
-        if (wasEnabled || sharedPreferences.getBoolean(DIALOG_SHOWN, false)) {
-            withContext(backgroundContext) {
-                dataSaverController.setDataSaverEnabled(!wasEnabled)
-            }
-            return
-        }
-        // Show a dialog to confirm first. Dialogs shown by the DialogTransitionAnimator
-        // must be created and shown on the main thread, so we post it to the UI
-        // handler
-        withContext(coroutineContext) {
-            val dialogDelegate =
-                DataSaverDialogDelegate(
-                    systemUIDialogFactory,
-                    contextInteractor,
-                    backgroundContext,
-                    dataSaverController,
-                    sharedPreferences,
-                )
-            val dialog =
-                systemUIDialogFactory.create(dialogDelegate, contextInteractor.context)
-
-            expandable
-                ?.dialogTransitionController(
-                    DialogCuj(
-                        InteractionJankMonitor.CUJ_SHADE_DIALOG_OPEN,
-                        INTERACTION_JANK_TAG,
-                    )
-                )
-                ?.let { controller ->
-                    dialogTransitionAnimator.show(dialog, controller)
-                } ?: dialog.show()
-        }
-    }
 }

@@ -18,6 +18,7 @@ package com.android.systemui.qs.tiles.base.ui.viewmodel
 
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.UiBackground
+import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.plugins.qs.TileDetailsViewModel
 import com.android.systemui.qs.pipeline.shared.TileSpec
@@ -33,6 +34,7 @@ import com.android.systemui.qs.tiles.base.ui.model.QSTileDataToStateMapper
 import com.android.systemui.qs.tiles.impl.custom.domain.model.CustomTileDataModel
 import com.android.systemui.qs.tiles.impl.custom.shared.model.QSTileConfigModule
 import com.android.systemui.qs.tiles.impl.custom.ui.model.CustomTileComponent
+import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.android.systemui.user.data.repository.UserRepository
 import com.android.systemui.util.time.SystemClock
 import javax.inject.Inject
@@ -64,6 +66,8 @@ sealed interface QSTileViewModelFactory<T> {
         @Background private val backgroundDispatcher: CoroutineDispatcher,
         @UiBackground private val uiBackgroundDispatcher: CoroutineDispatcher,
         private val customTileComponentBuilder: CustomTileComponent.Builder,
+        private val activityStarter: ActivityStarter,
+        private val keyguardStateController: KeyguardStateController,
     ) : QSTileViewModelFactory<CustomTileDataModel> {
 
         /**
@@ -88,6 +92,8 @@ sealed interface QSTileViewModelFactory<T> {
                 backgroundDispatcher,
                 uiBackgroundDispatcher,
                 component.coroutineScope(),
+                activityStarter,
+                keyguardStateController,
                 /* tileDetailsViewModel= */ null,
             )
         }
@@ -110,6 +116,8 @@ sealed interface QSTileViewModelFactory<T> {
         @Background private val backgroundDispatcher: CoroutineDispatcher,
         @UiBackground private val uiBackgroundDispatcher: CoroutineDispatcher,
         private val coroutineScopeFactory: QSTileCoroutineScopeFactory,
+        private val activityStarter: ActivityStarter,
+        private val keyguardStateController: KeyguardStateController,
     ) : QSTileViewModelFactory<T> {
 
         /**
@@ -142,6 +150,8 @@ sealed interface QSTileViewModelFactory<T> {
                 backgroundDispatcher,
                 uiBackgroundDispatcher,
                 coroutineScopeFactory.create(),
+                activityStarter,
+                keyguardStateController,
                 tileDetailsViewModel,
             )
     }

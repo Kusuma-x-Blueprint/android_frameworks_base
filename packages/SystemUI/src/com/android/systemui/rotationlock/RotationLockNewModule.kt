@@ -66,6 +66,7 @@ interface RotationLockNewModule {
                     ),
                 instanceId = uiEventLogger.getNewInstanceId(),
                 category = TileCategory.DISPLAY,
+                requireUnlock = true,
             )
 
         /** Inject Rotation tile into tileViewModelMap in QSModule */

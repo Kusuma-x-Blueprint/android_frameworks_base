@@ -19,12 +19,9 @@ package com.android.systemui.qs.tiles.impl.cell.domain.interactor
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
-import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.animation.DialogTransitionAnimator
 import com.android.systemui.animation.Expandable
-import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
-import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.qs.tiles.base.domain.actions.QSTileIntentUserInputHandler
 import com.android.systemui.qs.tiles.base.domain.interactor.QSTileUserActionInteractor
 import com.android.systemui.qs.tiles.base.domain.model.QSTileInput
@@ -34,10 +31,8 @@ import com.android.systemui.res.R
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.MobileConnectionsRepository
-import com.android.systemui.statusbar.policy.KeyguardStateController
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.withContext
 
 class MobileDataTileUserActionInteractor
@@ -49,9 +44,6 @@ constructor(
     private val systemUIDialogFactory: SystemUIDialog.Factory,
     @Main val mainDispatcher: CoroutineDispatcher,
     private val dialogTransitionAnimator: DialogTransitionAnimator,
-    @Application private val applicationScope: CoroutineScope,
-    private val activityStarter: ActivityStarter,
-    private val keyguardController: KeyguardStateController,
 ) : QSTileUserActionInteractor<MobileDataTileModel> {
     val longClickIntent = Intent(Settings.ACTION_MANAGE_ALL_SIM_PROFILES_SETTINGS)
 
@@ -68,16 +60,6 @@ constructor(
     }
 
     suspend fun handleClick(expandable: Expandable?) {
-        if (keyguardController.isMethodSecure && keyguardController.isShowing) {
-            activityStarter.postQSRunnableDismissingKeyguard {
-                applicationScope.launch { toggleMobileData(expandable) }
-            }
-        } else {
-            toggleMobileData(expandable)
-        }
-    }
-
-    private suspend fun toggleMobileData(expandable: Expandable?) {
         val activeRepo = mobileConnectionsRepository.activeMobileDataRepository.value ?: return
         // If mobile data is disabled, show a confirmation dialog to turn it on.
         if (!activeRepo.dataEnabled.value) {

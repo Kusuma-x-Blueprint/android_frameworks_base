@@ -46,10 +46,33 @@ internal abstract class SecureQSTile<TState : QSTile.State> protected constructo
         handleClick(expandable, mKeyguard.isMethodSecure && mKeyguard.isShowing)
     }
 
+    protected open fun handleSecondaryClick(expandable: Expandable?, keyguardShowing: Boolean) {
+        // Default to normal click.
+        handleClick(expandable, keyguardShowing)
+    }
+
+    override fun handleSecondaryClick(expandable: Expandable?) {
+        handleSecondaryClick(expandable, mKeyguard.isMethodSecure && mKeyguard.isShowing)
+    }
+
     protected fun checkKeyguard(expandable: Expandable?, keyguardShowing: Boolean): Boolean {
         return if (keyguardShowing) {
             mActivityStarter.postQSRunnableDismissingKeyguard {
                 handleClick(expandable, false)
+            }
+            true
+        } else {
+            false
+        }
+    }
+
+    protected fun checkKeyguardSecondary(
+        expandable: Expandable?,
+        keyguardShowing: Boolean,
+    ): Boolean {
+        return if (keyguardShowing) {
+            mActivityStarter.postQSRunnableDismissingKeyguard {
+                handleSecondaryClick(expandable, false)
             }
             true
         } else {
