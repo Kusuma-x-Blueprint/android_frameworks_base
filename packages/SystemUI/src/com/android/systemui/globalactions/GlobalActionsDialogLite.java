@@ -2576,7 +2576,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             return v;
         }
 
-        public final void onPress() {
+        public void onPress() {
             if (mState.inTransition()) {
                 Log.w(TAG, "shouldn't be able to toggle when in transition");
                 return;
@@ -2617,6 +2617,17 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                     R.string.global_actions_toggle_airplane_mode,
                     R.string.global_actions_airplane_mode_on_status,
                     R.string.global_actions_airplane_mode_off_status);
+        }
+
+        @Override
+        public void onPress() {
+            if (mKeyguardStateController.isMethodSecure()
+                    && mKeyguardStateController.isShowing()
+                    && requireUnlockOnSecureKeyguard()) {
+                mActivityStarter.postQSRunnableDismissingKeyguard(() -> super.onPress());
+            } else {
+                super.onPress();
+            }
         }
 
         void onToggle(boolean on) {
