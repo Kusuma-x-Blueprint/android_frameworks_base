@@ -158,6 +158,7 @@ import android.hardware.SensorPrivacyManager;
 import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
+import android.hardware.display.AmbientDisplayConfiguration;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.DisplayManagerInternal;
 import android.hardware.hdmi.HdmiAudioSystemClient;
@@ -782,6 +783,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
 
     private volatile int mTopFocusedDisplayId = INVALID_DISPLAY;
 
+    private boolean mDoubleTapToWakeEnabled;
+    private boolean mDoubleTapToWakeAmbient;
+    private AmbientDisplayConfiguration mAmbientDisplayConfig;
+
     private int mPowerButtonSuppressionDelayMillis = POWER_BUTTON_SUPPRESSION_DELAY_DEFAULT_MILLIS;
 
     private SingleKeyGestureDetector mSingleKeyGestureDetector;
@@ -1008,6 +1013,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                     UserHandle.USER_ALL);
             resolver.registerContentObserver(Settings.Secure.getUriFor(
                     Settings.Secure.NAV_BAR_KIDS_MODE), false, this,
+                    UserHandle.USER_ALL);
+            resolver.registerContentObserver(Settings.Secure.getUriFor(
+                    Settings.Secure.DOUBLE_TAP_TO_WAKE), false, this,
+                    UserHandle.USER_ALL);
+            resolver.registerContentObserver(Settings.Secure.getUriFor(
+                    Settings.Secure.DOUBLE_TAP_TO_WAKE_AMBIENT), false, this,
                     UserHandle.USER_ALL);
 
             resolver.registerContentObserver(LineageSettings.Secure.getUriFor(
@@ -3422,6 +3433,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
             mSystemNavigationKeysEnabled = Settings.Secure.getIntForUser(resolver,
                     Settings.Secure.SYSTEM_NAVIGATION_KEYS_ENABLED,
                     0, UserHandle.USER_CURRENT) == 1;
+            mDoubleTapToWakeEnabled = Settings.Secure.getIntForUser(resolver,
+                    Settings.Secure.DOUBLE_TAP_TO_WAKE,
+                    0, UserHandle.USER_CURRENT) == 1;
+            mDoubleTapToWakeAmbient = Settings.Secure.getIntForUser(resolver,
+                    Settings.Secure.DOUBLE_TAP_TO_WAKE_AMBIENT,
+                    0, UserHandle.USER_CURRENT) == 1;
             mRingerToggleChord = Settings.Secure.getIntForUser(resolver,
                     Settings.Secure.VOLUME_HUSH_GESTURE, VOLUME_HUSH_OFF,
                     UserHandle.USER_CURRENT);
@@ -5494,9 +5511,19 @@ public class PhoneWindowManager implements WindowManagerPolicy {
             }
 
             case KeyEvent.KEYCODE_WAKEUP: {
+                result &= ~ACTION_PASS_TO_USER;
+                if (!interactiveAndAwake && shouldShowAmbientOnTapToWake()) {
+                    StatusBarManagerInternal statusbar = getStatusBarManagerInternal();
+                    if (statusbar != null) {
+                        isWakeKey = false;
+                        if (down && event.getRepeatCount() == 0) {
+                            statusbar.showAmbientFromTapToWake();
+                        }
+                        break;
+                    }
+                }
                 notifyKeyGestureCompletedOnActionUp(event,
                         KeyGestureEvent.KEY_GESTURE_TYPE_WAKEUP);
-                result &= ~ACTION_PASS_TO_USER;
                 isWakeKey = true;
                 break;
             }
@@ -6363,6 +6390,16 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                     + " mWakeUpToLastStateTimeout= " + mWakeUpToLastStateTimeout);
         }
         return sleepDurationRealtime > mWakeUpToLastStateTimeout;
+    }
+
+    private boolean shouldShowAmbientOnTapToWake() {
+        if (!mDoubleTapToWakeEnabled || !mDoubleTapToWakeAmbient) {
+            return false;
+        }
+        if (mAmbientDisplayConfig == null) {
+            mAmbientDisplayConfig = new AmbientDisplayConfiguration(mContext);
+        }
+        return mAmbientDisplayConfig.pulseOnNotificationEnabled(UserHandle.USER_CURRENT);
     }
 
     private void wakeUpFromWakeKey(KeyEvent event) {

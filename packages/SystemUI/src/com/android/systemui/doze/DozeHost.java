@@ -139,6 +139,11 @@ public interface DozeHost {
          * Called when fingerprint auth events want the screen on to show info.
          */
         default void onFingerprintPulseWhileScreenOff(FingerprintAuthenticationStatus state) {}
+
+        /**
+         * Called when tap to wake requests showing ambient display instead of waking.
+         */
+        default void onShowAmbientFromTapToWake() {}
     }
 
     interface PulseCallback {

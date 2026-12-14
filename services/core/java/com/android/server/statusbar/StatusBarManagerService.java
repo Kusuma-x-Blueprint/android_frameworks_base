@@ -442,6 +442,17 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
             }
         }
 
+        @Override
+        public void showAmbientFromTapToWake() {
+            IStatusBar bar = mBar;
+            if (bar != null) {
+                try {
+                    bar.showAmbientFromTapToWake();
+                } catch (RemoteException e) {
+                }
+            }
+        }
+
         /**
          * Notifies the status bar that a Emergency Action launch gesture has been detected.
          *

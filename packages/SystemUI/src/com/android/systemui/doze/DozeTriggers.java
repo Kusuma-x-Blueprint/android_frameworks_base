@@ -781,6 +781,11 @@ public class DozeTriggers implements DozeMachine.Part {
         }
 
         @Override
+        public void onShowAmbientFromTapToWake() {
+            requestPulse(DozeLog.REASON_SENSOR_DOUBLE_TAP, false /* performedProxCheck */, null);
+        }
+
+        @Override
         public void onFingerprintPulseWhileScreenOff(FingerprintAuthenticationStatus state) {
             mUdfpsHelpMessagesThisAodSession++;
             mDozeLog.traceFingerprintScreenOffPulseEvent(state, mUdfpsHelpMessagesThisAodSession);

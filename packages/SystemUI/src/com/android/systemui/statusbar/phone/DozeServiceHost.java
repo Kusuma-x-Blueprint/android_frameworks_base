@@ -225,6 +225,16 @@ public final class DozeServiceHost implements DozeHost {
         }
     }
 
+    /**
+     * Notify the registered callback to pulse ambient display from tap to wake.
+     */
+    public void fireShowAmbientFromTapToWake() {
+        Assert.isMainThread();
+        for (Callback callback : mCallbacks) {
+            callback.onShowAmbientFromTapToWake();
+        }
+    }
+
     void fireNotificationPulse(NotificationEntry entry) {
         Runnable pulseSuppressedListener = () -> {
             mHeadsUpManager.removeNotification(

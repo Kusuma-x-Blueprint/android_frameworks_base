@@ -189,6 +189,7 @@ public class CommandQueue extends IStatusBar.Stub implements
     private static final int MSG_WALLET_ACTION_LAUNCH_GESTURE = 83 << MSG_SHIFT;
     private static final int MSG_DISPLAY_REMOVE_SYSTEM_DECORATIONS = 85 << MSG_SHIFT;
     private static final int MSG_DISABLE_ALL  = 86 << MSG_SHIFT;
+    private static final int MSG_SHOW_AMBIENT_FROM_TAP_TO_WAKE = 87 << MSG_SHIFT;
 
     public static final int FLAG_EXCLUDE_NONE = 0;
     public static final int FLAG_EXCLUDE_SEARCH_PANEL = 1 << 0;
@@ -353,6 +354,11 @@ public class CommandQueue extends IStatusBar.Stub implements
          * Notifies SysUI that the wallet launch gesture was detected.
          */
         default void onWalletLaunchGestureDetected() {}
+
+        /**
+         * Notifies SysUI to pulse ambient display from tap to wake.
+         */
+        default void showAmbientFromTapToWake() {}
 
         /**
          * Notifies SysUI that the emergency action gesture was detected.
@@ -1005,6 +1011,14 @@ public class CommandQueue extends IStatusBar.Stub implements
 
             mHandler.removeMessages(MSG_WALLET_ACTION_LAUNCH_GESTURE);
             mHandler.obtainMessage(MSG_WALLET_ACTION_LAUNCH_GESTURE).sendToTarget();
+        }
+    }
+
+    @Override
+    public void showAmbientFromTapToWake() {
+        synchronized (mLock) {
+            mHandler.removeMessages(MSG_SHOW_AMBIENT_FROM_TAP_TO_WAKE);
+            mHandler.obtainMessage(MSG_SHOW_AMBIENT_FROM_TAP_TO_WAKE).sendToTarget();
         }
     }
 
@@ -1718,6 +1732,11 @@ public class CommandQueue extends IStatusBar.Stub implements
                 case MSG_WALLET_ACTION_LAUNCH_GESTURE:
                     for (Callbacks callback : mCallbacks) {
                         callback.onWalletLaunchGestureDetected();
+                    }
+                    break;
+                case MSG_SHOW_AMBIENT_FROM_TAP_TO_WAKE:
+                    for (Callbacks callback : mCallbacks) {
+                        callback.showAmbientFromTapToWake();
                     }
                     break;
                 case MSG_EMERGENCY_ACTION_LAUNCH_GESTURE:

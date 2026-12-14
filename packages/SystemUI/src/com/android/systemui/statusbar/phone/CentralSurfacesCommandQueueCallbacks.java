@@ -356,6 +356,11 @@ public class CentralSurfacesCommandQueueCallbacks implements CommandQueue.Callba
     }
 
     @Override
+    public void showAmbientFromTapToWake() {
+        mDozeServiceHost.fireShowAmbientFromTapToWake();
+    }
+
+    @Override
     public void onCameraLaunchGestureDetected(int source) {
         if (launchWalletOptionOnPowerDoubleTap() && launchWalletViaSysuiCallbacks()) {
             onPowerButtonLaunchGestureTriggered(

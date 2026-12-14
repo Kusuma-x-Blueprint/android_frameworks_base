@@ -121,6 +121,11 @@ public interface StatusBarManagerInternal {
      * Notifies SysUI that the wallet launch gesture has been detected.
      */
     void onWalletLaunchGestureDetected();
+
+    /**
+     * Notifies SysUI to pulse ambient display from tap to wake.
+     */
+    void showAmbientFromTapToWake();
     void setDisableFlags(int displayId, int flags, String cause);
     void toggleSplitScreen();
     void appTransitionFinished(int displayId);

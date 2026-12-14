@@ -13781,6 +13781,12 @@ public final class Settings {
         public static final String DOZE_PICK_UP_GESTURE_AMBIENT = "doze_pick_up_gesture_ambient";
 
         /**
+         * Whether to show ambient instead of waking for double tap to wake
+         * @hide
+         */
+        public static final String DOUBLE_TAP_TO_WAKE_AMBIENT = "double_tap_to_wake_ambient";
+
+        /**
          * These entries are considered common between the personal and the managed profile,
          * since the managed profile doesn't get to change them.
          */

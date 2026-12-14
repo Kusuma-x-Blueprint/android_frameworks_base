@@ -141,6 +141,11 @@ oneway interface IStatusBar
     void onWalletLaunchGestureDetected();
 
     /**
+     * Notifies the status bar to pulse ambient display from tap to wake.
+     */
+    void showAmbientFromTapToWake();
+
+    /**
      * Notifies the status bar that the Emergency Action launch gesture has been detected.
      *
      * TODO(b/169175022) Update method name and docs when feature name is locked.
