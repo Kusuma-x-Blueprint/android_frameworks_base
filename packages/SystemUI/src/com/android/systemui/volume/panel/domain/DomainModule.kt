@@ -54,6 +54,7 @@ interface DomainModule {
                 VolumePanelComponents.SPATIAL_AUDIO,
                 VolumePanelComponents.CAPTIONING,
                 VolumePanelComponents.VOLUME_SLIDERS,
+                VolumePanelComponents.APP_VOLUME,
                 VolumePanelComponents.MEDIA_OUTPUT,
                 VolumePanelComponents.MEDIA_INPUT,
                 VolumePanelComponents.BOTTOM_BAR,

@@ -18,6 +18,7 @@ package com.android.systemui.volume.panel.dagger
 
 import com.android.systemui.volume.dagger.UiEventLoggerStartableModule
 import com.android.systemui.volume.panel.component.anc.AncModule
+import com.android.systemui.volume.panel.component.appvolume.AppVolumeModule
 import com.android.systemui.volume.panel.component.bottombar.BottomBarModule
 import com.android.systemui.volume.panel.component.captioning.CaptioningModule
 import com.android.systemui.volume.panel.component.mediainput.MediaInputModule
@@ -55,6 +56,7 @@ import kotlinx.coroutines.CoroutineScope
             AncModule::class,
             SpatialAudioModule::class,
             VolumeSlidersModule::class,
+            AppVolumeModule::class,
             CaptioningModule::class,
             MediaOutputModule::class,
             MediaInputModule::class,

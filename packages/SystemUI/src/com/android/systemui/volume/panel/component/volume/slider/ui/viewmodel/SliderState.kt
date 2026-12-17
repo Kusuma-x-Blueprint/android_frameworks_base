@@ -32,6 +32,8 @@ sealed interface SliderState {
 
     // Force preloaded icon
     val icon: Icon.Loaded?
+    val tintIcon: Boolean
+        get() = true
     val isEnabled: Boolean
     val label: String
 

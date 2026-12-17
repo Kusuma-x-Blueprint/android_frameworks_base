@@ -16,6 +16,7 @@
 
 package com.android.systemui.volume.panel.ui.layout
 
+import com.android.systemui.volume.panel.component.shared.model.VolumePanelComponents
 import com.android.systemui.volume.panel.dagger.scope.VolumePanelScope
 import com.android.systemui.volume.panel.shared.model.VolumePanelComponentKey
 import com.android.systemui.volume.panel.ui.BottomBar
@@ -56,7 +57,13 @@ constructor(
                 .sortedBy { footerComponents.indexOf(it.key) }
         return ComponentsLayout(
             headerComponents = headerComponents,
-            contentComponents = contentComponents.sortedBy { it.key },
+            contentComponents =
+                contentComponents.sortedWith(
+                    compareBy<ComponentState> {
+                            if (it.key == VolumePanelComponents.APP_VOLUME) 1 else 0
+                        }
+                        .thenBy { it.key }
+                ),
             footerComponents = footerComponents,
             bottomBarComponent = components.find { it.key == bottomBar }
                     ?: error(

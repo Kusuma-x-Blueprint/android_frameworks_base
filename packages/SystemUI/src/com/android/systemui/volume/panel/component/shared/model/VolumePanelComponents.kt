@@ -24,6 +24,7 @@ object VolumePanelComponents {
     const val MEDIA_INPUT: VolumePanelComponentKey = "media_input"
     const val BOTTOM_BAR: VolumePanelComponentKey = "bottom_bar"
     const val VOLUME_SLIDERS: VolumePanelComponentKey = "volume_sliders"
+    const val APP_VOLUME: VolumePanelComponentKey = "app_volume"
     const val CAPTIONING: VolumePanelComponentKey = "captioning"
     const val SPATIAL_AUDIO: VolumePanelComponentKey = "spatial_audio"
     const val ANC: VolumePanelComponentKey = "anc"

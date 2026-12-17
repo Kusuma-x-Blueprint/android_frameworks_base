@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon as MaterialIcon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -54,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -171,16 +173,29 @@ fun VolumeSlider(
                                     { iconsState ->
                                         SliderIcon(
                                             icon = {
-                                                Icon(
-                                                    icon = icon,
-                                                    tint = null,
-                                                    modifier =
-                                                        Modifier.size(24.dp)
-                                                            .testTag(
-                                                                VolumeSlidersMotionTestKeys
-                                                                    .ACTIVE_ICON_TAG
-                                                            ),
-                                                )
+                                                if (state.tintIcon) {
+                                                    Icon(
+                                                        icon = icon,
+                                                        tint = null,
+                                                        modifier =
+                                                            Modifier.size(24.dp)
+                                                                .testTag(
+                                                                    VolumeSlidersMotionTestKeys
+                                                                        .ACTIVE_ICON_TAG
+                                                                ),
+                                                    )
+                                                } else {
+                                                    Icon(
+                                                        icon = icon,
+                                                        tint = Color.Unspecified,
+                                                        modifier =
+                                                            Modifier.size(24.dp)
+                                                                .testTag(
+                                                                    VolumeSlidersMotionTestKeys
+                                                                        .ACTIVE_ICON_TAG
+                                                                ),
+                                                    )
+                                                }
                                             },
                                             isVisible = !iconsState.isInactiveTrackEndIconVisible,
                                         )
@@ -191,16 +206,29 @@ fun VolumeSlider(
                                     { iconsState ->
                                         SliderIcon(
                                             icon = {
-                                                Icon(
-                                                    icon = icon,
-                                                    tint = null,
-                                                    modifier =
-                                                        Modifier.size(24.dp)
-                                                            .testTag(
-                                                                VolumeSlidersMotionTestKeys
-                                                                    .INACTIVE_ICON_TAG
-                                                            ),
-                                                )
+                                                if (state.tintIcon) {
+                                                    Icon(
+                                                        icon = icon,
+                                                        tint = null,
+                                                        modifier =
+                                                            Modifier.size(24.dp)
+                                                                .testTag(
+                                                                    VolumeSlidersMotionTestKeys
+                                                                        .INACTIVE_ICON_TAG
+                                                                ),
+                                                    )
+                                                } else {
+                                                    Icon(
+                                                        icon = icon,
+                                                        tint = Color.Unspecified,
+                                                        modifier =
+                                                            Modifier.size(24.dp)
+                                                                .testTag(
+                                                                    VolumeSlidersMotionTestKeys
+                                                                        .INACTIVE_ICON_TAG
+                                                                ),
+                                                    )
+                                                }
                                             },
                                             isVisible = iconsState.isInactiveTrackEndIconVisible,
                                         )
@@ -340,6 +368,7 @@ private fun LegacyVolumeSlider(
                     icon = it,
                     onIconTapped = onIconTapped,
                     isTappable = state.isMutable,
+                    tintIcon = state.tintIcon,
                 )
             }
         },
@@ -380,6 +409,7 @@ private fun LegacySliderIcon(
     icon: IconModel,
     onIconTapped: () -> Unit,
     isTappable: Boolean,
+    tintIcon: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val boxModifier =
@@ -396,7 +426,13 @@ private fun LegacySliderIcon(
     Box(
         modifier = boxModifier,
         contentAlignment = Alignment.Center,
-        content = { Icon(modifier = Modifier.size(24.dp), icon = icon) },
+        content = {
+            Icon(
+                modifier = Modifier.size(24.dp),
+                icon = icon,
+                tint = if (tintIcon) LocalContentColor.current else Color.Unspecified,
+            )
+        },
     )
 }
 
