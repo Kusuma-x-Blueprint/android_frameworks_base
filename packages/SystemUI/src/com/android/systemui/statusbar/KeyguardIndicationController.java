@@ -73,7 +73,6 @@ import android.os.ServiceManager;
 import android.os.SystemClock;
 import android.os.UserHandle;
 import android.os.UserManager;
-import android.provider.Settings;
 import android.text.TextUtils;
 import android.text.format.Formatter;
 import android.util.Pair;
@@ -1273,29 +1272,25 @@ public class KeyguardIndicationController {
         }
 
         String batteryInfo = "";
-        boolean showbatteryInfo = Settings.System.getIntForUser(mContext.getContentResolver(),
-            Settings.System.LOCKSCREEN_BATTERY_INFO, 1, UserHandle.USER_CURRENT) == 1;
-         if (showbatteryInfo) {
-            if (mChargingCurrent >= mCurrentDivider * 1000) {
-                batteryInfo = String.format("%.1f" , (mChargingCurrent / mCurrentDivider / 1000)) + "A";
-            } else if (mChargingCurrent > 0) {
-                batteryInfo = String.format("%.0f" , (mChargingCurrent / mCurrentDivider)) + "mA";
-            }
-            if (mChargingWattage > 0) {
-                batteryInfo = (batteryInfo == "" ? "" : batteryInfo + " · ") +
-                        String.format("%.1f" , (mChargingWattage / mCurrentDivider / 1000)) + "W";
-            }
-            if (mChargingVoltage > 0) {
-                batteryInfo = (batteryInfo == "" ? "" : batteryInfo + " · ") +
-                        String.format("%.1f", (mChargingVoltage / 1000 / 1000)) + "V";
-            }
-            if (mTemperature > 0) {
-                batteryInfo = (batteryInfo == "" ? "" : batteryInfo + " · ") +
-                        String.format("%.1f", (mTemperature / 10)) + "°C";
-            }
-            if (batteryInfo != "") {
-                batteryInfo = "\n" + batteryInfo;
-            }
+        if (mChargingCurrent >= mCurrentDivider * 1000) {
+            batteryInfo = String.format("%.1f" , (mChargingCurrent / mCurrentDivider / 1000)) + "A";
+        } else if (mChargingCurrent > 0) {
+            batteryInfo = String.format("%.0f" , (mChargingCurrent / mCurrentDivider)) + "mA";
+        }
+        if (mChargingWattage > 0) {
+            batteryInfo = (batteryInfo == "" ? "" : batteryInfo + " · ") +
+                    String.format("%.1f" , (mChargingWattage / mCurrentDivider / 1000)) + "W";
+        }
+        if (mChargingVoltage > 0) {
+            batteryInfo = (batteryInfo == "" ? "" : batteryInfo + " · ") +
+                    String.format("%.1f", (mChargingVoltage / 1000 / 1000)) + "V";
+        }
+        if (mTemperature > 0) {
+            batteryInfo = (batteryInfo == "" ? "" : batteryInfo + " · ") +
+                    String.format("%.1f", (mTemperature / 10)) + "°C";
+        }
+        if (batteryInfo != "") {
+            batteryInfo = "\n" + batteryInfo;
         }
 
         if (hasChargingTime) {
