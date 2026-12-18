@@ -82,6 +82,7 @@ import android.view.accessibility.AccessibilityManager;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.text.util.LocalePreferences;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.app.IBatteryStats;
@@ -234,8 +235,6 @@ public class KeyguardIndicationController {
     private int mBatteryLevel = -1;
     private boolean mBatteryPresent = true;
     protected long mChargingTimeRemaining;
-    private float mChargingCurrent;
-    private float mChargingVoltage;
     private float mTemperature;
     private Pair<String, BiometricSourceType> mBiometricErrorMessageToShowOnScreenOn;
     private Set<Integer> mCoExFaceAcquisitionMsgIdsToShow;
@@ -1271,26 +1270,33 @@ public class KeyguardIndicationController {
                     : R.string.keyguard_plugged_in;
         }
 
-        String batteryInfo = "";
-        if (mChargingCurrent >= mCurrentDivider * 1000) {
-            batteryInfo = String.format("%.1f" , (mChargingCurrent / mCurrentDivider / 1000)) + "A";
-        } else if (mChargingCurrent > 0) {
-            batteryInfo = String.format("%.0f" , (mChargingCurrent / mCurrentDivider)) + "mA";
-        }
+        NumberFormat numberFormat = NumberFormat.getNumberInstance();
+        numberFormat.setMinimumFractionDigits(1);
+        numberFormat.setMaximumFractionDigits(1);
+
+        String wattageInfo = "";
         if (mChargingWattage > 0) {
-            batteryInfo = (batteryInfo == "" ? "" : batteryInfo + " · ") +
-                    String.format("%.1f" , (mChargingWattage / mCurrentDivider / 1000)) + "W";
+            wattageInfo = numberFormat.format(mChargingWattage / mCurrentDivider / 1000) + "W";
         }
-        if (mChargingVoltage > 0) {
-            batteryInfo = (batteryInfo == "" ? "" : batteryInfo + " · ") +
-                    String.format("%.1f", (mChargingVoltage / 1000 / 1000)) + "V";
-        }
+
+        String temperatureInfo = "";
         if (mTemperature > 0) {
-            batteryInfo = (batteryInfo == "" ? "" : batteryInfo + " · ") +
-                    String.format("%.1f", (mTemperature / 10)) + "°C";
+            float tempC = mTemperature / 10f;
+            boolean useFahrenheit = LocalePreferences.TemperatureUnit.FAHRENHEIT.equals(
+                    LocalePreferences.getTemperatureUnit());
+            if (useFahrenheit) {
+                float tempF = tempC * 9f / 5f + 32f;
+                temperatureInfo = numberFormat.format(tempF) + "°F";
+            } else {
+                temperatureInfo = numberFormat.format(tempC) + "°C";
+            }
         }
-        if (batteryInfo != "") {
-            batteryInfo = "\n" + batteryInfo;
+
+        String batteryInfo = "";
+        if (!wattageInfo.isEmpty() && !temperatureInfo.isEmpty()) {
+            batteryInfo = "\n" + wattageInfo + " • " + temperatureInfo;
+        } else if (!wattageInfo.isEmpty() || !temperatureInfo.isEmpty()) {
+            batteryInfo = "\n" + wattageInfo + temperatureInfo;
         }
 
         if (hasChargingTime) {
@@ -1300,7 +1306,7 @@ public class KeyguardIndicationController {
                     percentage);
             return chargingText + batteryInfo;
         } else {
-            String chargingText =  mContext.getResources().getString(chargingId, percentage);
+            String chargingText = mContext.getResources().getString(chargingId, percentage);
             return chargingText + batteryInfo;
         }
     }
@@ -1462,8 +1468,6 @@ public class KeyguardIndicationController {
             mPowerPluggedInDock = status.isPluggedInDock() && isChargingOrFull;
             mPowerPluggedIn = isPowerPluggedIn(status, isChargingOrFull);
             mPowerCharged = status.isCharged();
-            mChargingCurrent = status.maxChargingCurrent;
-            mChargingVoltage = status.maxChargingVoltage;
             mChargingWattage = status.maxChargingWattage;
             mChargingSpeed = status.getChargingSpeed(mContext);
             mChargingStatus = status.chargingStatus;
