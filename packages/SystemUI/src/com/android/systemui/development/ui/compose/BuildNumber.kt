@@ -66,6 +66,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.android.settingslib.net.DataUsageController
 import com.android.systemui.development.ui.viewmodel.BuildNumberViewModel
+import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.qs.ui.compose.borderOnFocus
 import com.android.systemui.res.R
 import java.util.concurrent.atomic.AtomicBoolean
@@ -95,11 +96,13 @@ private val usageDispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParalle
  */
 @Composable
 fun BuildNumber(
-    @Suppress("UNUSED_PARAMETER") viewModelFactory: BuildNumberViewModel.Factory? = null,
-    @Suppress("UNUSED_PARAMETER") viewModel: BuildNumberViewModel? = null,
+    viewModelFactory: BuildNumberViewModel.Factory? = null,
+    viewModel: BuildNumberViewModel? = null,
     modifier: Modifier = Modifier,
     textColor: Color = MaterialTheme.colorScheme.onSurface,
 ) {
+    val resolvedViewModel =
+        viewModel ?: viewModelFactory?.let { rememberViewModel("BuildNumber") { it.create() } }
     val context = LocalContext.current
     val view = LocalView.current
     val haptics = LocalHapticFeedback.current
@@ -251,7 +254,7 @@ fun BuildNumber(
                 onLongPress = {
                     if (currentText.isNotEmpty()) {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        openDataUsageSettings(context)
+                        openDataUsageSettings(context, resolvedViewModel)
                     }
                 }
             )
@@ -259,7 +262,7 @@ fun BuildNumber(
         .semantics {
             onLongClick("Open data usage settings") {
                 if (textToShow.isNotEmpty()) {
-                    openDataUsageSettings(context)
+                    openDataUsageSettings(context, resolvedViewModel)
                     true
                 } else false
             }
@@ -415,21 +418,29 @@ private class DataUsageQuery(
     }
 }
 
-fun openDataUsageSettings(context: Context) {
-    val intent = Intent(Settings.ACTION_DATA_USAGE_SETTINGS).apply {
+fun openDataUsageSettings(context: Context, viewModel: BuildNumberViewModel? = null) {
+    val primary = Intent(Settings.ACTION_DATA_USAGE_SETTINGS).apply {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
-    try {
-        context.startActivityAsUser(intent, UserHandle.CURRENT)
-    } catch (_: Throwable) {
-        val fallback = Intent(Intent.ACTION_MAIN).apply {
+    val intent = if (primary.resolveActivity(context.packageManager) != null) {
+        primary
+    } else {
+        Intent(Intent.ACTION_MAIN).apply {
             setClassName(
                 "com.android.settings",
                 "com.android.settings.Settings\$DataUsageSummaryActivity"
             )
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        context.startActivityAsUser(fallback, UserHandle.CURRENT)
+    }
+    if (viewModel != null) {
+        viewModel.startActivityDismissingKeyguard(intent)
+    } else {
+        try {
+            context.startActivityAsUser(intent, UserHandle.CURRENT)
+        } catch (e: Throwable) {
+            Log.w(TAG, "Failed to open data usage settings", e)
+        }
     }
 }
 
