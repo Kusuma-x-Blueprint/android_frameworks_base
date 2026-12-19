@@ -190,6 +190,8 @@ import com.android.systemui.wallet.dagger.WalletModule;
 import com.android.systemui.wmshell.BubblesManager;
 import com.android.wm.shell.bubbles.Bubbles;
 
+import com.android.systemui.smartspace.dagger.ExtraSmartspaceModule;
+
 import dagger.Binds;
 import dagger.BindsOptionalOf;
 import dagger.Module;
@@ -292,6 +294,7 @@ import javax.inject.Named;
         SettingsUtilModule.class,
         SmartRepliesInflationModule.class,
         SmartspaceModule.class,
+        ExtraSmartspaceModule.class,
         StatusBarEventsModule.class,
         StatusBarModule.class,
         StatusBarChipsModule.class,

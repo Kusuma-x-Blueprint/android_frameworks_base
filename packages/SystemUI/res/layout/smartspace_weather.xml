@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 Pelita
+     SPDX-License-Identifier: Apache-2.0
+-->
+<com.android.systemui.smartspace.ui.view.WeatherSmartspaceView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginEnd="@dimen/smartspace_item_margin"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:visibility="gone">
+
+    <TextView
+        android:id="@+id/smartspace_weather_text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:drawablePadding="@dimen/smartspace_icon_padding"
+        android:ellipsize="end"
+        android:fontFamily="@*android:string/config_headlineFontFamily"
+        android:gravity="center_vertical"
+        android:maxLines="1"
+        android:shadowColor="#66000000"
+        android:shadowDy="1"
+        android:shadowRadius="2"
+        android:textColor="@android:color/white"
+        android:textSize="@dimen/smartspace_title_size" />
+</com.android.systemui.smartspace.ui.view.WeatherSmartspaceView>

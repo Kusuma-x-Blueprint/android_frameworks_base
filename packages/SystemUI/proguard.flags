@@ -5,3 +5,6 @@
 }
 
 -keep,allowoptimization,allowaccessmodification class com.android.systemui.dagger.DaggerReferenceGlobalRootComponent** { !synthetic *; }
+
+# Smartspace
+-keep class com.android.systemui.smartspace.ui.view.** { *; }
