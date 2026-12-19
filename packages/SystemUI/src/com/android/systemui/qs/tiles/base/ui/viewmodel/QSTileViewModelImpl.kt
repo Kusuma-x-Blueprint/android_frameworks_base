@@ -24,6 +24,7 @@ import com.android.systemui.Dumpable
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.plugins.qs.TileDetailsViewModel
+import com.android.systemui.qs.panels.domain.interactor.TextFeedbackInteractor
 import com.android.systemui.qs.tiles.base.domain.interactor.DisabledByPolicyInteractor
 import com.android.systemui.qs.tiles.base.domain.interactor.QSTileDataInteractor
 import com.android.systemui.qs.tiles.base.domain.interactor.QSTileUserActionInteractor
@@ -91,6 +92,7 @@ class QSTileViewModelImpl<DATA_TYPE>(
     private val activityStarter: ActivityStarter,
     private val keyguardStateController: KeyguardStateController,
     private val systemSettings: SystemSettings,
+    private val textFeedbackInteractor: TextFeedbackInteractor,
     override val tileDetailsViewModel: TileDetailsViewModel? = null,
 ) : QSTileViewModel, Dumpable {
 
@@ -226,6 +228,7 @@ class QSTileViewModelImpl<DATA_TYPE>(
                         keyguardStateController.isShowing
                 ) {
                     activityStarter.postQSRunnableDismissingKeyguard {
+                        textFeedbackInteractor.showPendingFeedback()
                         tileScope.launch(backgroundDispatcher) {
                             userActionInteractor().handleInput(it.input)
                         }

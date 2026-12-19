@@ -17,6 +17,7 @@
 package com.android.systemui.qs.panels.domain.interactor
 
 import android.content.ComponentName
+import android.provider.Settings
 import androidx.annotation.VisibleForTesting
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.dagger.SysUISingleton
@@ -29,6 +30,8 @@ import com.android.systemui.qs.pipeline.data.repository.InstalledTilesComponentR
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.tiles.base.shared.model.QSTileConfigProvider
 import com.android.systemui.settings.UserTracker
+import com.android.systemui.statusbar.policy.KeyguardStateController
+import com.android.systemui.util.settings.SystemSettings
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineDispatcher
@@ -48,8 +51,12 @@ constructor(
     private val qsConfigProvider: QSTileConfigProvider,
     private val installedTilesComponentRepository: InstalledTilesComponentRepository,
     private val userTracker: UserTracker,
+    private val keyguardStateController: KeyguardStateController,
+    private val systemSettings: SystemSettings,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
 ) : ExclusiveActivatable() {
+
+    private var pendingFeedbackTile: TileSpec? = null
 
     /**
      * The data for the current Text Feedback for a tile to show. The feedback will go back to
@@ -93,7 +100,37 @@ constructor(
      * time, or change if a new request arrives.
      */
     fun requestShowFeedback(tile: TileSpec) {
+        if (shouldDeferFeedback(tile)) {
+            pendingFeedbackTile = tile
+            return
+        }
+        pendingFeedbackTile = null
         repository.setTextFeedback(tile)
+    }
+
+    /** Shows any deferred text feedback after the user successfully unlocks. */
+    fun showPendingFeedback() {
+        val tile = pendingFeedbackTile ?: return
+        pendingFeedbackTile = null
+        repository.setTextFeedback(tile)
+    }
+
+    /** Clears any deferred text feedback when the user cancels or fails unlocking. */
+    fun clearPendingFeedback() {
+        pendingFeedbackTile = null
+    }
+
+    private fun shouldDeferFeedback(tile: TileSpec): Boolean {
+        if (!qsConfigProvider.hasConfig(tile.spec)) return false
+        val config = qsConfigProvider.getConfig(tile.spec)
+        return config.requireUnlock &&
+            keyguardStateController.isMethodSecure &&
+            keyguardStateController.isShowing &&
+            systemSettings.getIntForUser(
+                Settings.System.USE_TILES_ON_SECURE_KEYGUARD,
+                1,
+                userTracker.userId,
+            ) == 0
     }
 
     private suspend fun loadCustomTileDefaults(componentName: ComponentName): TextFeedbackModel {

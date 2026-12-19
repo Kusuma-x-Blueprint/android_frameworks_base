@@ -21,6 +21,7 @@ import com.android.systemui.dagger.qualifiers.UiBackground
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.plugins.qs.TileDetailsViewModel
+import com.android.systemui.qs.panels.domain.interactor.TextFeedbackInteractor
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.tiles.base.domain.interactor.DisabledByPolicyInteractor
 import com.android.systemui.qs.tiles.base.domain.interactor.QSTileDataInteractor
@@ -70,6 +71,7 @@ sealed interface QSTileViewModelFactory<T> {
         private val activityStarter: ActivityStarter,
         private val keyguardStateController: KeyguardStateController,
         private val systemSettings: SystemSettings,
+        private val textFeedbackInteractor: TextFeedbackInteractor,
     ) : QSTileViewModelFactory<CustomTileDataModel> {
 
         /**
@@ -97,6 +99,7 @@ sealed interface QSTileViewModelFactory<T> {
                 activityStarter,
                 keyguardStateController,
                 systemSettings,
+                textFeedbackInteractor,
                 /* tileDetailsViewModel= */ null,
             )
         }
@@ -122,6 +125,7 @@ sealed interface QSTileViewModelFactory<T> {
         private val activityStarter: ActivityStarter,
         private val keyguardStateController: KeyguardStateController,
         private val systemSettings: SystemSettings,
+        private val textFeedbackInteractor: TextFeedbackInteractor,
     ) : QSTileViewModelFactory<T> {
 
         /**
@@ -157,6 +161,7 @@ sealed interface QSTileViewModelFactory<T> {
                 activityStarter,
                 keyguardStateController,
                 systemSettings,
+                textFeedbackInteractor,
                 tileDetailsViewModel,
             )
     }
