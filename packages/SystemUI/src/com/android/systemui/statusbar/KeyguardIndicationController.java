@@ -1276,7 +1276,7 @@ public class KeyguardIndicationController {
 
         String wattageInfo = "";
         if (mChargingWattage > 0) {
-            wattageInfo = numberFormat.format(mChargingWattage / mCurrentDivider / 1000) + "W";
+            wattageInfo = numberFormat.format(mChargingWattage / mCurrentDivider / 1000) + " W";
         }
 
         String temperatureInfo = "";
