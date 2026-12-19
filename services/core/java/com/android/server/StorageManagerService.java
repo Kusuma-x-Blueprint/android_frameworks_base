@@ -160,6 +160,7 @@ import com.android.server.pm.Installer;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.storage.AppFuseBridge;
 import com.android.server.storage.ImmutableVolumeInfo;
+import com.android.server.storage.LimitedStorageAccessState;
 import com.android.server.storage.StorageSessionController;
 import com.android.server.storage.StorageSessionController.ExternalStorageServiceException;
 import com.android.server.storage.WatchedVolumeInfo;
@@ -2224,6 +2225,7 @@ class StorageManagerService extends IStorageManager.Stub
     }
 
     private void systemReady() {
+        LimitedStorageAccessState.init(mContext, mHandler);
         LocalServices.getService(ActivityTaskManagerInternal.class)
                 .registerScreenObserver(this);
 
@@ -4535,8 +4537,12 @@ class StorageManagerService extends IStorageManager.Stub
 
             final long token = Binder.clearCallingIdentity();
             try {
-                if (mPmInternal.isInstantApp(packageName, UserHandle.getUserId(uid))) {
+                final int userId = UserHandle.getUserId(uid);
+                if (mPmInternal.isInstantApp(packageName, userId)) {
                     return StorageManager.MOUNT_MODE_EXTERNAL_NONE;
+                }
+                if (LimitedStorageAccessState.isEnabled(userId, packageName)) {
+                    return StorageManager.MOUNT_MODE_EXTERNAL_DEFAULT;
                 }
             } finally {
                 Binder.restoreCallingIdentity(token);
@@ -4915,6 +4921,18 @@ class StorageManagerService extends IStorageManager.Stub
 
         @Override
         public boolean hasLegacyExternalStorage(int uid) {
+            final int userId = UserHandle.getUserId(uid);
+            try {
+                final String[] uidPkgs = mIPackageManager.getPackagesForUid(uid);
+                if (uidPkgs != null) {
+                    for (String pkg : uidPkgs) {
+                        if (LimitedStorageAccessState.isEnabled(userId, pkg)) {
+                            return false;
+                        }
+                    }
+                }
+            } catch (RemoteException ignored) {
+            }
             synchronized (mLock) {
                 return mUidsWithLegacyExternalStorage.contains(uid);
             }

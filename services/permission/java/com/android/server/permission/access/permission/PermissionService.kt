@@ -99,6 +99,7 @@ import com.android.server.pm.permission.PermissionManagerServiceInterface
 import com.android.server.pm.permission.PermissionManagerServiceInternal
 import com.android.server.pm.pkg.AndroidPackage
 import com.android.server.pm.pkg.PackageState
+import com.android.server.storage.LimitedStorageAccessState
 import java.io.FileDescriptor
 import java.io.PrintWriter
 import java.util.concurrent.CompletableFuture
@@ -578,11 +579,22 @@ class PermissionService(private val service: AccessCheckingService) :
                 service.getState {
                     isPermissionGranted(packageState, userId, permissionName, deviceId)
                 }
-            return if (isPermissionGranted) {
-                PackageManager.PERMISSION_GRANTED
-            } else {
-                PackageManager.PERMISSION_DENIED
+            if (isPermissionGranted) {
+                return PackageManager.PERMISSION_GRANTED
             }
+            if (
+                LimitedStorageAccessState.shouldSpoofPermission(
+                    Binder.getCallingUid(),
+                    uid,
+                    userId,
+                    androidPackage.packageName,
+                    permissionName,
+                    androidPackage.requestedPermissions,
+                )
+            ) {
+                return PackageManager.PERMISSION_GRANTED
+            }
+            return PackageManager.PERMISSION_DENIED
         }
 
         return if (isSystemUidPermissionGranted(uid, permissionName)) {
@@ -624,11 +636,23 @@ class PermissionService(private val service: AccessCheckingService) :
 
         val isPermissionGranted =
             service.getState { isPermissionGranted(packageState, userId, permissionName, deviceId) }
-        return if (isPermissionGranted) {
-            PackageManager.PERMISSION_GRANTED
-        } else {
-            PackageManager.PERMISSION_DENIED
+        if (isPermissionGranted) {
+            return PackageManager.PERMISSION_GRANTED
         }
+        val targetUid = UserHandle.getUid(userId, packageState.appId)
+        if (
+            LimitedStorageAccessState.shouldSpoofPermission(
+                Binder.getCallingUid(),
+                targetUid,
+                userId,
+                packageName,
+                permissionName,
+                packageState.androidPackage?.requestedPermissions,
+            )
+        ) {
+            return PackageManager.PERMISSION_GRANTED
+        }
+        return PackageManager.PERMISSION_DENIED
     }
 
     /**

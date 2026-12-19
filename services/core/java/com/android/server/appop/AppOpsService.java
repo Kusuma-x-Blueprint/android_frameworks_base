@@ -186,6 +186,7 @@ import com.android.server.pm.PackageManagerLocal;
 import com.android.server.pm.ProtectedPackages;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.pm.pkg.AndroidPackage;
+import com.android.server.storage.LimitedStorageAccessState;
 import com.android.server.pm.pkg.PackageState;
 import com.android.server.policy.AppOpsPolicy;
 import com.android.server.selinux.RateLimiter;
@@ -3018,6 +3019,16 @@ public class AppOpsService extends IAppOpsService.Stub {
             if (resolvedPackageName == null) {
                 return AppOpsManager.MODE_IGNORED;
             }
+        }
+
+        final int userId = UserHandle.getUserId(uid);
+        if (LimitedStorageAccessState.shouldDenyLegacyStorageOp(userId, resolvedPackageName,
+                code)) {
+            return AppOpsManager.MODE_ERRORED;
+        }
+        if (LimitedStorageAccessState.shouldSpoofAppOp(Binder.getCallingUid(), uid, userId,
+                resolvedPackageName, code)) {
+            return AppOpsManager.MODE_ALLOWED;
         }
 
         if (Flags.appopModeCachingEnabled()) {
