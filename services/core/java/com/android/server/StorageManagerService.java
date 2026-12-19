@@ -160,6 +160,7 @@ import com.android.server.pm.Installer;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.storage.AppFuseBridge;
 import com.android.server.storage.ImmutableVolumeInfo;
+import com.android.server.pm.LimitedContactAccessState;
 import com.android.server.storage.LimitedStorageAccessState;
 import com.android.server.storage.StorageSessionController;
 import com.android.server.storage.StorageSessionController.ExternalStorageServiceException;
@@ -2226,6 +2227,7 @@ class StorageManagerService extends IStorageManager.Stub
 
     private void systemReady() {
         LimitedStorageAccessState.init(mContext, mHandler);
+        LimitedContactAccessState.init(mContext, mHandler);
         LocalServices.getService(ActivityTaskManagerInternal.class)
                 .registerScreenObserver(this);
 

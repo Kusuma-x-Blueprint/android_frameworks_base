@@ -85,6 +85,7 @@ import com.android.server.permission.access.util.hasAnyBit
 import com.android.server.permission.access.util.hasBits
 import com.android.server.permission.access.util.withClearedCallingIdentity
 import com.android.server.pm.KnownPackages
+import com.android.server.pm.LimitedContactAccessState
 import com.android.server.pm.PackageInstallerService
 import com.android.server.pm.PackageManagerLocal
 import com.android.server.pm.PackageManagerService
@@ -590,7 +591,15 @@ class PermissionService(private val service: AccessCheckingService) :
                     androidPackage.packageName,
                     permissionName,
                     androidPackage.requestedPermissions,
-                )
+                ) ||
+                    LimitedContactAccessState.shouldSpoofPermission(
+                        Binder.getCallingUid(),
+                        uid,
+                        userId,
+                        androidPackage.packageName,
+                        permissionName,
+                        androidPackage.requestedPermissions,
+                    )
             ) {
                 return PackageManager.PERMISSION_GRANTED
             }
@@ -648,7 +657,15 @@ class PermissionService(private val service: AccessCheckingService) :
                 packageName,
                 permissionName,
                 packageState.androidPackage?.requestedPermissions,
-            )
+            ) ||
+                LimitedContactAccessState.shouldSpoofPermission(
+                    Binder.getCallingUid(),
+                    targetUid,
+                    userId,
+                    packageName,
+                    permissionName,
+                    packageState.androidPackage?.requestedPermissions,
+                )
         ) {
             return PackageManager.PERMISSION_GRANTED
         }
