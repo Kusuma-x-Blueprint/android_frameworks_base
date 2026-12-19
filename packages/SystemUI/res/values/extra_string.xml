@@ -97,4 +97,5 @@
     <string name="usage_data_weekly">used this week</string>
     <string name="usage_data_default_suffix">Data</string>
     <string name="usage_wifi_default_suffix">Wi-Fi</string>
+    <string name="usage_data_format"><xliff:g id="size" example="1.2 GiB">%1$s</xliff:g> <xliff:g id="label" example="used today">%2$s</xliff:g> (<xliff:g id="suffix" example="Wi-Fi">%3$s</xliff:g>)</string>
 </resources>

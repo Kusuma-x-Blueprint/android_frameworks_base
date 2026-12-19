@@ -407,13 +407,13 @@ private class DataUsageQuery(
 
     private fun formatDataUsage(bytes: Long, suffix: String, weekly: Boolean): String {
         val labelId = if (weekly) R.string.usage_data_weekly else R.string.usage_data
-        return StringBuilder(Formatter.formatFileSize(context, bytes, Formatter.FLAG_IEC_UNITS))
-            .append(" ")
-            .append(context.getString(labelId))
-            .append(" (")
-            .append(suffix)
-            .append(")")
-            .toString()
+        val size = Formatter.formatFileSize(context, bytes, Formatter.FLAG_IEC_UNITS)
+        return context.getString(
+            R.string.usage_data_format,
+            size,
+            context.getString(labelId),
+            suffix,
+        )
     }
 }
 
