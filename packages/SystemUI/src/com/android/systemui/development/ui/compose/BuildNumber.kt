@@ -110,47 +110,6 @@ fun BuildNumber(
     val usageQuery = remember { DataUsageQuery(context, subMgr) }
     val cr = context.contentResolver
 
-    var showDataUsage by remember {
-        mutableStateOf(
-            try {
-                Settings.System.getIntForUser(
-                    cr,
-                    Settings.System.QS_SHOW_DATA_USAGE,
-                    0,
-                    UserHandle.USER_CURRENT
-                ) != 0
-            } catch (_: Throwable) {
-                false
-            }
-        )
-    }
-
-    DisposableEffect(Unit) {
-        val usageToggleObserver = object : ContentObserver(null) {
-            override fun onChange(selfChange: Boolean) {
-                context.mainExecutor.execute {
-                    showDataUsage = try {
-                        Settings.System.getIntForUser(
-                            cr,
-                            Settings.System.QS_SHOW_DATA_USAGE,
-                            0,
-                            UserHandle.USER_CURRENT
-                        ) != 0
-                    } catch (_: Throwable) {
-                        false
-                    }
-                }
-            }
-        }
-
-        val toggleUri = Settings.System.getUriFor(Settings.System.QS_SHOW_DATA_USAGE)
-        cr.registerContentObserver(toggleUri, false, usageToggleObserver, UserHandle.USER_ALL)
-
-        onDispose {
-            cr.unregisterContentObserver(usageToggleObserver)
-        }
-    }
-
     var usageWindow by rememberSaveable {
         mutableIntStateOf(
             Settings.System.getIntForUser(
@@ -168,12 +127,7 @@ fun BuildNumber(
         }
     }
 
-    LaunchedEffect(showDataUsage) {
-        if (!showDataUsage) {
-            usageText = ""   // keep stable Text node
-            return@LaunchedEffect
-        }
-
+    LaunchedEffect(Unit) {
         launch {
             snapshotFlow { usageWindow }.collect { usageQuery.request(immediate = true) }
         }
@@ -200,81 +154,77 @@ fun BuildNumber(
         }
     }
 
-    DisposableEffect(showDataUsage) {
-        if (!showDataUsage) {
-            onDispose { }
-        } else {
-            val cm = context.getSystemService(ConnectivityManager::class.java)
+    DisposableEffect(Unit) {
+        val cm = context.getSystemService(ConnectivityManager::class.java)
 
-            val netCb = object : NetworkCallback() {
-                private var lastKey: NetKey? = null
+        val netCb = object : NetworkCallback() {
+            private var lastKey: NetKey? = null
 
-                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
-                    val key = NetKey(
-                        network = network,
-                        wifi = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI),
-                        cellular = caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR),
-                        validated = caps.hasCapability(
-                            NetworkCapabilities.NET_CAPABILITY_VALIDATED
-                        ),
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                val key = NetKey(
+                    network = network,
+                    wifi = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI),
+                    cellular = caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR),
+                    validated = caps.hasCapability(
+                        NetworkCapabilities.NET_CAPABILITY_VALIDATED
+                    ),
+                )
+                if (key != lastKey) {
+                    lastKey = key
+                    usageQuery.request()
+                }
+            }
+
+            override fun onLost(network: Network) {
+                lastKey = null
+                usageQuery.request()
+            }
+        }
+        cm.registerDefaultNetworkCallback(netCb)
+
+        val dataSubObserver = object : ContentObserver(null) {
+            override fun onChange(selfChange: Boolean) {
+                // Default data SIM changed: follow it again (resolved in background).
+                usageQuery.followDefaultDataSub()
+            }
+        }
+        val dataSubUri =
+            Settings.Global.getUriFor(Settings.Global.MULTI_SIM_DATA_CALL_SUBSCRIPTION)
+        cr.registerContentObserver(dataSubUri, false, dataSubObserver, UserHandle.USER_ALL)
+
+        val subListener = object : OnSubscriptionsChangedListener() {
+            override fun onSubscriptionsChanged() {
+                // Validity of the displayed sub is re-checked in the background query.
+                usageQuery.request()
+            }
+        }
+        subMgr.addOnSubscriptionsChangedListener(context.mainExecutor, subListener)
+
+        val windowObserver = object : ContentObserver(null) {
+            override fun onChange(selfChange: Boolean) {
+                context.mainExecutor.execute {
+                    // snapshotFlow on usageWindow triggers the refresh if it changed.
+                    usageWindow = Settings.System.getIntForUser(
+                        cr,
+                        Settings.System.QS_SHOW_DATA_USAGE_WINDOW,
+                        WINDOW_DAILY,
+                        UserHandle.USER_CURRENT
                     )
-                    if (key != lastKey) {
-                        lastKey = key
-                        usageQuery.request()
-                    }
-                }
-
-                override fun onLost(network: Network) {
-                    lastKey = null
-                    usageQuery.request()
                 }
             }
-            cm.registerDefaultNetworkCallback(netCb)
+        }
+        val windowUri = Settings.System.getUriFor(Settings.System.QS_SHOW_DATA_USAGE_WINDOW)
+        cr.registerContentObserver(windowUri, false, windowObserver, UserHandle.USER_ALL)
 
-            val dataSubObserver = object : ContentObserver(null) {
-                override fun onChange(selfChange: Boolean) {
-                    // Default data SIM changed: follow it again (resolved in background).
-                    usageQuery.followDefaultDataSub()
-                }
-            }
-            val dataSubUri =
-                Settings.Global.getUriFor(Settings.Global.MULTI_SIM_DATA_CALL_SUBSCRIPTION)
-            cr.registerContentObserver(dataSubUri, false, dataSubObserver, UserHandle.USER_ALL)
-
-            val subListener = object : OnSubscriptionsChangedListener() {
-                override fun onSubscriptionsChanged() {
-                    // Validity of the displayed sub is re-checked in the background query.
-                    usageQuery.request()
-                }
-            }
-            subMgr.addOnSubscriptionsChangedListener(context.mainExecutor, subListener)
-
-            val windowObserver = object : ContentObserver(null) {
-                override fun onChange(selfChange: Boolean) {
-                    context.mainExecutor.execute {
-                        // snapshotFlow on usageWindow triggers the refresh if it changed.
-                        usageWindow = Settings.System.getIntForUser(
-                            cr,
-                            Settings.System.QS_SHOW_DATA_USAGE_WINDOW,
-                            WINDOW_DAILY,
-                            UserHandle.USER_CURRENT
-                        )
-                    }
-                }
-            }
-            val windowUri = Settings.System.getUriFor(Settings.System.QS_SHOW_DATA_USAGE_WINDOW)
-            cr.registerContentObserver(windowUri, false, windowObserver, UserHandle.USER_ALL)
-
-            onDispose {
-                cm.unregisterNetworkCallback(netCb)
-                cr.unregisterContentObserver(dataSubObserver)
-                cr.unregisterContentObserver(windowObserver)
-                subMgr.removeOnSubscriptionsChangedListener(subListener)
-            }
+        onDispose {
+            cm.unregisterNetworkCallback(netCb)
+            cr.unregisterContentObserver(dataSubObserver)
+            cr.unregisterContentObserver(windowObserver)
+            subMgr.removeOnSubscriptionsChangedListener(subListener)
         }
     }
 
-    val textToShow = if (showDataUsage) usageText.orEmpty() else ""
+    val textToShow = usageText.orEmpty()
     val currentText by rememberUpdatedState(textToShow)
 
     val base = modifier
