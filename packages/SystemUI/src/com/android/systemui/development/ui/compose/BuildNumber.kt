@@ -389,9 +389,8 @@ private class DataUsageQuery(
     private fun isWifiConnected(): Boolean {
         val net = cm.activeNetwork ?: return false
         val caps = cm.getNetworkCapabilities(net) ?: return false
-        val validatedWifi = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+        return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
             caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-        return validatedWifi && wifiSsidOrNull() != null
     }
 
     private fun fallbackCarrierName(activeSubs: List<SubscriptionInfo>, subId: Int): String {
