@@ -113,13 +113,7 @@ fun BuildNumber(
     val usageQuery = remember { DataUsageQuery(context, subMgr) }
     val cr = context.contentResolver
 
-    var usageWindow by rememberSaveable {
-        mutableIntStateOf(
-            Settings.System.getIntForUser(
-                cr, Settings.System.QS_SHOW_DATA_USAGE_WINDOW, WINDOW_DAILY, UserHandle.USER_CURRENT
-            )
-        )
-    }
+    var usageWindow by rememberSaveable { mutableIntStateOf(WINDOW_DAILY) }
 
     fun setUsageWindow(newVal: Int) {
         usageWindow = newVal
@@ -131,6 +125,12 @@ fun BuildNumber(
     }
 
     LaunchedEffect(Unit) {
+        usageWindow = withContext(Dispatchers.IO) {
+            Settings.System.getIntForUser(
+                cr, Settings.System.QS_SHOW_DATA_USAGE_WINDOW, WINDOW_DAILY, UserHandle.USER_CURRENT
+            )
+        }
+
         launch {
             snapshotFlow { usageWindow }.collect { usageQuery.request(immediate = true) }
         }
