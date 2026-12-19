@@ -22,11 +22,12 @@ import android.net.NetworkTemplate;
 import android.telephony.SubscriptionInfo;
 import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyManager;
-import android.text.format.Time;
 import android.util.Log;
 
 import com.android.internal.util.ArrayUtils;
 
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Set;
 
@@ -110,10 +111,10 @@ public class DataUsageUtils {
      * Returns today's passed time in Millisecond
      */
     public static long getTodayMillis() {
-        final long passedMillis;
-        Time time = new Time();
-        time.set(System.currentTimeMillis());
-        passedMillis = ((time.hour * 60 * 60) + (time.minute * 60) + time.second) * 1000;
-        return passedMillis;
+        final ZoneId zone = ZoneId.systemDefault();
+        final ZonedDateTime now = ZonedDateTime.now(zone);
+        final ZonedDateTime startOfDay = now.toLocalDate().atStartOfDay(zone);
+        return Math.max(0L,
+                now.toInstant().toEpochMilli() - startOfDay.toInstant().toEpochMilli());
     }
 }
