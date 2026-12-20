@@ -118,7 +118,6 @@ constructor(
                         Icon.Loaded(
                             drawable = scaledMonochrome,
                             contentDescription = null,
-                            packageName = packageName,
                         ),
                     tintIcon = true,
                 )
@@ -129,7 +128,6 @@ constructor(
                         Icon.Loaded(
                             drawable = rawIcon,
                             contentDescription = null,
-                            packageName = packageName,
                         ),
                     tintIcon = false,
                 )
