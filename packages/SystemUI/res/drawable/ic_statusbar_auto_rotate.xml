@@ -14,14 +14,13 @@
      See the License for the specific language governing permissions and
      limitations under the License.
 -->
-<vector
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    android:height="24dp"
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
-    android:viewportWidth="24.0"
-    android:viewportHeight="24.0"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
     android:tint="?android:attr/colorControlNormal">
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M7.4,10.94H2.45V5.99l2,0.01v1.53l4.61,-4.61c0.64,-0.64 1.67,-0.66 2.29,-0.04l8.18,8.18h-2.83l-6.48,-6.48L5.86,8.95H7.4V10.94zM16.6,13.06l0.01,2h1.53l-4.36,4.36l-6.48,-6.48H4.46l8.19,8.19c0.62,0.62 1.65,0.6 2.29,-0.04l4.61,-4.61l0.01,0.01v1.53h1.99v-4.95H16.6z"/>
+        android:pathData="M7,23q-0.82,0-1.41-0.59T5,21V3Q5,2.17 5.59,1.59T7,1H17q0.82,0 1.41,0.59T19,3V6.1q0.45,0.18 0.73,0.55T20,7.5v2q0,0.47-0.27,0.85T19,10.9V21q0,0.82-0.59,1.41T17,23H7Zm0-2H17V3H7V21Zm0,0V3V21ZM12.71,5.71Q13,5.43 13,5T12.71,4.29T12,4T11.29,4.29T11,5t0.29,0.71T12,6t0.71-0.29Z" />
 </vector>
