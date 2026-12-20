@@ -25,7 +25,10 @@ import java.util.concurrent.CopyOnWriteArraySet
 
 internal class SmartspaceEventNotifier : BcSmartspaceDataPlugin.SmartspaceEventNotifier {
     var eventDispatcher: BcSmartspaceDataPlugin.SmartspaceEventDispatcher? = null
+    @JvmField
     var intentStarter: BcSmartspaceDataPlugin.IntentStarter? = null
+
+    override fun getIntentStarter(): BcSmartspaceDataPlugin.IntentStarter? = intentStarter
 
     override fun notifySmartspaceEvent(event: SmartspaceTargetEvent) {
         eventDispatcher?.notifySmartspaceEvent(event)
