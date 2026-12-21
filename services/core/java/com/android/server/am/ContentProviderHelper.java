@@ -92,6 +92,7 @@ import com.android.server.LocalServices;
 import com.android.server.crashrecovery.CrashRecoveryAdaptor;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.pm.pkg.AndroidPackage;
+import com.android.server.pm.LimitedContactAccessState;
 import com.android.server.sdksandbox.SdkSandboxManagerLocal;
 
 import java.io.FileDescriptor;
@@ -720,7 +721,16 @@ public class ContentProviderHelper {
                     cpi, Binder.getCallingPid(), Binder.getCallingUid(), userId, checkUser,
                     callingApp != null ? callingApp.toString() : null))
                 != null) {
-            throw new SecurityException(msg);
+            final boolean allowScopedContacts =
+                    android.Manifest.permission.READ_CONTACTS.equals(cpi.readPermission)
+                            && callingApp != null
+                            && callingApp.info != null
+                            && LimitedContactAccessState.isEnabled(
+                                    UserHandle.getUserId(callingUid),
+                                    callingApp.info.packageName);
+            if (!allowScopedContacts) {
+                throw new SecurityException(msg);
+            }
         }
         checkTime(startTime, "getContentProviderImpl: after checkContentProviderPermission");
     }
