@@ -62,7 +62,10 @@ constructor(
     private val cardPlugin: BcSmartspaceDataPlugin,
     @Named(WEATHER_SMARTSPACE_DATA_PLUGIN) private val weatherPlugin: BcSmartspaceDataPlugin,
 ) {
-    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val prefs =
+        context
+            .createDeviceProtectedStorageContext()
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val appWidgetManager: AppWidgetManager? = AppWidgetManager.getInstance(context)
     private val host = HeadlessAppWidgetHost(context)
 
@@ -80,8 +83,22 @@ constructor(
             }
         }
 
+    private val unlockReceiver =
+        object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                uiExecutor.execute { refreshBinding() }
+            }
+        }
+
+    private val userTrackerCallback =
+        object : UserTracker.Callback {
+            override fun onUserChanged(newUser: Int, userContext: Context) {
+                uiExecutor.execute { refreshBinding() }
+            }
+        }
+
     fun init() {
-        val filter =
+        val packageFilter =
             IntentFilter().apply {
                 addAction(Intent.ACTION_PACKAGE_ADDED)
                 addAction(Intent.ACTION_PACKAGE_REMOVED)
@@ -89,7 +106,15 @@ constructor(
                 addAction(Intent.ACTION_PACKAGE_CHANGED)
                 addDataScheme("package")
             }
-        context.registerReceiver(packageReceiver, filter, Context.RECEIVER_EXPORTED)
+        context.registerReceiver(packageReceiver, packageFilter, Context.RECEIVER_EXPORTED)
+
+        val unlockFilter =
+            IntentFilter().apply {
+                addAction(Intent.ACTION_USER_UNLOCKED)
+                addAction(Intent.ACTION_BOOT_COMPLETED)
+            }
+        context.registerReceiver(unlockReceiver, unlockFilter, Context.RECEIVER_EXPORTED)
+        userTracker.addCallback(userTrackerCallback, uiExecutor)
         uiExecutor.execute { refreshBinding() }
     }
 
@@ -196,15 +221,24 @@ constructor(
         }
 
         val userHandle = UserHandle.of(userTracker.userId)
-        val weatherTarget = buildWeatherTarget(weatherIconView, temperatureText, userHandle)
+        val weatherTarget =
+            buildWeatherTarget(weatherIconView, temperatureText, appWidgetHostView, userHandle)
         val cardTarget =
-            buildCardTarget(cardIconView, titleView, subtitleView, subtitle2View, userHandle)
+            buildCardTarget(
+                cardIconView,
+                titleView,
+                subtitleView,
+                subtitle2View,
+                appWidgetHostView,
+                userHandle,
+            )
         dispatchTargets(weather = weatherTarget, card = cardTarget)
     }
 
     private fun buildWeatherTarget(
         weatherIconView: ImageView?,
         temperatureView: TextView?,
+        root: ViewGroup,
         userHandle: UserHandle,
     ): SmartspaceTarget? {
         val bitmap = extractBitmap(weatherIconView) ?: return null
@@ -213,13 +247,12 @@ constructor(
             return null
         }
 
-        val pendingIntent = extractPendingIntent(temperatureView.parent as? View)
-        val fallbackIntent = Intent().setComponent(WEATHER_COMPONENT)
+        val pendingIntent =
+            findPendingIntent(temperatureView, root) ?: findPendingIntent(weatherIconView, root)
         val action =
             SmartspaceAction.Builder("googleWidgetWeatherAction", temperature)
                 .setIcon(Icon.createWithBitmap(bitmap))
                 .setPendingIntent(pendingIntent)
-                .setIntent(fallbackIntent)
                 .build()
 
         return SmartspaceTarget.Builder("googleWidgetWeather", WIDGET_COMPONENT, userHandle)
@@ -233,6 +266,7 @@ constructor(
         titleView: TextView?,
         subtitleView: TextView?,
         subtitle2View: TextView?,
+        root: ViewGroup,
         userHandle: UserHandle,
     ): SmartspaceTarget? {
         val bitmap = extractBitmap(cardIconView) ?: return null
@@ -243,8 +277,7 @@ constructor(
                 if (subtitle2View != null) " ${subtitleView.text}" else ""
         val subtitle = (subtitle2View ?: subtitleView).text
         val pendingIntent =
-            extractPendingIntent(titleView.parent?.parent?.parent as? View)
-                ?: extractPendingIntent(titleView.parent as? View)
+            findPendingIntent(titleView, root) ?: findPendingIntent(subtitleView, root)
 
         val action =
             SmartspaceAction.Builder("googleWidgetCardAction", title)
@@ -285,8 +318,16 @@ constructor(
     private fun extractBitmap(imageView: ImageView?): Bitmap? =
         (imageView?.drawable as? BitmapDrawable)?.bitmap
 
-    private fun extractPendingIntent(view: View?): PendingIntent? =
-        view?.getTag(com.android.internal.R.id.pending_intent_tag) as? PendingIntent
+    private fun findPendingIntent(startView: View?, root: ViewGroup): PendingIntent? {
+        var current: View? = startView
+        while (current != null) {
+            val pi = current.getTag(com.android.internal.R.id.pending_intent_tag) as? PendingIntent
+            if (pi != null) return pi
+            if (current === root) break
+            current = current.parent as? View
+        }
+        return null
+    }
 
     private fun looksLikeTemperature(text: String): Boolean {
         val hasDigit = text.any { it.isDigit() }
@@ -320,9 +361,6 @@ constructor(
         const val GSA_PACKAGE = "com.google.android.googlequicksearchbox"
         const val WIDGET_CLASS_NAME =
             "com.google.android.apps.gsa.staticplugins.smartspace.widget.SmartspaceWidgetProvider"
-        const val GSA_WEATHER_ACTIVITY =
-            "com.google.android.apps.search.weather.WeatherExportedActivity"
         val WIDGET_COMPONENT = ComponentName(GSA_PACKAGE, WIDGET_CLASS_NAME)
-        val WEATHER_COMPONENT = ComponentName(GSA_PACKAGE, GSA_WEATHER_ACTIVITY)
     }
 }
